@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Win32 app deployment | Packaging, deployment flow and troubleshooting</title>
+<style>
+:root{--bg:#f5f5f5;--panel:#fff;--line:#dedede;--ink:#242424;--muted:#616161;--blue:#0f6cbd;--purple:#6b4c9a;--green:#0b6a0b;--gold:#8a5100;--red:#b10e1c}
+*{box-sizing:border-box}body{margin:0;border-top:4px solid var(--blue);background:var(--bg);color:var(--ink);font:15px/1.6 "Segoe UI Variable","Segoe UI",system-ui,sans-serif}
+main{max-width:1540px;margin:auto;padding:30px 38px 55px}header{display:flex;justify-content:space-between;gap:25px;margin-bottom:22px}
+h1{font-size:clamp(28px,3vw,40px);font-weight:600;line-height:1.2;letter-spacing:-.025em;margin:10px 0 15px}h1 span{color:var(--blue)}h2,h3{font-weight:600}p{margin:0 0 12px}
+.eyebrow,.meta{font-size:12px;letter-spacing:.07em;text-transform:uppercase;font-weight:600;color:var(--blue)}.sub{max-width:940px;color:var(--muted)}
+.badge{display:inline-block;font-size:12px;border:1px solid var(--line);border-radius:4px;background:white;padding:3px 9px;margin:6px 5px 0 0}.stamp{font-size:12px;color:var(--muted);text-align:right;min-width:170px;padding-top:12px}.stamp strong{display:block;color:var(--blue);font-size:14px}
+.truths,.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:22px 0}.truth,.card{border:1px solid var(--line);border-radius:6px;padding:15px 18px;background:white;color:var(--muted)}.truth{border-left:3px solid var(--blue)}.truth strong,.card h3{display:block;color:var(--ink);font-size:16px;margin:0 0 6px}
+.workbench{background:white;border:1px solid #ccc;border-radius:8px;overflow:hidden;box-shadow:0 2px 8px #0000000a}.workbench:fullscreen{overflow:auto;background:var(--bg);padding:16px}
+.toolbar,.controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px 20px}.toolbar{justify-content:space-between;border-bottom:1px solid var(--line)}
+.tabs,.tools{display:flex;gap:6px;flex-wrap:wrap;align-items:center}button,input,select{font:inherit}button,select{background:white;border:1px solid #bdbdbd;border-bottom-color:#999;border-radius:4px;padding:8px 12px;color:var(--ink)}button{cursor:pointer}button:hover,select:hover{background:#f0f0f0}button:disabled{opacity:.5;cursor:default}button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
+button.primary{color:white;background:var(--blue);border-color:var(--blue);font-weight:600}.tabs button{border-color:transparent;font-weight:600}.tabs button[aria-pressed=true]{color:#0f548c;background:#eff6fc;box-shadow:inset 0 -3px var(--blue)}
+.modelabel{font-size:13px;font-weight:600;color:#0f548c}#mode{border-color:var(--blue);font-weight:600;color:#0f548c;background:#eff6fc}
+.modebox{padding:12px 20px;background:#f7f2fd;border-bottom:1px solid #d9c9ee;border-left:3px solid var(--purple);font-size:13px;color:#3d2a5e}.modebox strong{color:#3d2a5e}.modebox ul{margin:6px 0 0;padding-left:20px}.modebox li{margin:2px 0}
+.modebox.classic{background:#fff8ed;border-bottom-color:#e8cfa6;border-left-color:#c27700;color:#5c3a00}.modebox.classic strong{color:#5c3a00}
+.modebox.fail{background:#fdf3f4;border-bottom-color:#eeb6bc;border-left-color:var(--red);color:#6e0811}.modebox.fail strong{color:#6e0811}
+.tip{font-size:12px;color:var(--muted);padding:9px 20px;margin:0}.stage{overflow:auto;max-height:840px;scrollbar-color:#bbb #fafafa}.stage svg{display:block;width:100%;min-width:1000px;height:auto}.stage.zoom svg{width:140%;min-width:1400px}
+svg text{font-family:"Segoe UI Variable","Segoe UI",system-ui,sans-serif}.zone{fill:#fafafa;stroke:#bbb;stroke-dasharray:6 6}.zone.cloud{fill:#f0f6fc;stroke:#8fbce1}.zone.dev{fill:#f6fbf6;stroke:#8fc08f}.zone-label{fill:#424242;font-size:14px;font-weight:600;letter-spacing:.5px}
+.node rect{fill:white;stroke:#999;stroke-width:1.5;rx:7}.node.active rect{fill:#e5f1fb;stroke:var(--blue);stroke-width:3}.node.dim rect{stroke-dasharray:5 4;fill:#f8f8f8}.node.dim .title,.node.dim .detail{fill:#8a8a8a}.node.hl rect{stroke:var(--purple);stroke-width:3;fill:#f7f2fd}.node.hl.active rect{fill:#e9defa}.node .title{fill:#242424;font-size:18px;font-weight:600}.node .detail{fill:#616161;font-size:13px}.node .icon{fill:#0f6cbd;font-size:11px;font-weight:600;letter-spacing:.5px}.node.hl .icon{fill:#6b4c9a}.node .tag{fill:#6b4c9a;font-size:11px;font-weight:700;text-anchor:end}
+.stage.classic .node.hl rect{stroke:#c27700;fill:#fff8ed}.stage.classic .node.hl.active rect{fill:#fdebc8}.stage.classic .node.hl .icon,.stage.classic .node .tag{fill:#8a5100}
+.stage.fail .node.hl rect{stroke:var(--red);fill:#fdf3f4}.stage.fail .node.hl.active rect{fill:#f9d9dd}.stage.fail .node.hl .icon,.stage.fail .node .tag{fill:var(--red)}
+.edge{fill:none;stroke:#b0b0b0;stroke-width:1.6;marker-end:url(#arrow)}.active-edge{fill:none;stroke:var(--blue);stroke-width:4;marker-end:url(#active-arrow)}.active-edge.s{stroke:var(--purple);stroke-dasharray:8 6;marker-end:url(#s-arrow)}.active-edge.c{stroke:var(--green);marker-end:url(#c-arrow)}
+.packet circle{fill:var(--blue);stroke:white;stroke-width:3}.packet.s circle{fill:var(--purple)}.packet.c circle{fill:var(--green)}.packet text{fill:white;font-size:12px;font-weight:700;text-anchor:middle;dominant-baseline:central}
+.diagram-note{fill:#616161;font-size:13px}.ribbon{fill:#3d2a5e;font-size:14px;font-weight:600}.stage.classic .ribbon{fill:#5c3a00}.stage.fail .ribbon{fill:#6e0811}.route-label{fill:#242424;font-size:13px;font-weight:600;paint-order:stroke;stroke:white;stroke-width:5px;stroke-linejoin:round}.life{stroke:#aaa;stroke-dasharray:4 7}.seq-label{font-size:14px;fill:#242424;paint-order:stroke;stroke:white;stroke-width:5px}.seq-row{fill:#fff}.seq-row.active{fill:#e5f1fb}.seq-row.ap{fill:#faf6fe}.seq-row.ap.active{fill:#e9defa}.stage.classic .seq-row.ap{fill:#fff8ed}.stage.classic .seq-row.ap.active{fill:#fdebc8}.stage.fail .seq-row.ap{fill:#fdf3f4}.stage.fail .seq-row.ap.active{fill:#f9d9dd}.seq-head{font-size:11px;font-weight:600;fill:#0f548c}.gate{cursor:pointer}.gate:focus-visible rect{stroke:#0f6cbd;stroke-width:4}.collect rect{fill:#fffaf5;stroke:#d6b090}.collect .title{fill:#8a5100}
+.legend{border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:10px 20px;font-size:12px;color:var(--muted);display:flex;gap:18px;flex-wrap:wrap}.legend span{display:inline-flex;align-items:center;gap:7px}.swatch{width:28px;border-top:3px solid var(--blue)}.swatch.s{border-color:var(--purple);border-top-style:dashed}.swatch.c{border-color:var(--green)}
+.routing{padding:10px 20px;background:#eff6fc;border-left:3px solid var(--blue);color:#244b6b;font-size:13px}.controls label{font-size:13px}.controls select{max-width:100%}.check{display:inline-flex;align-items:center;gap:6px;font-size:13px}.check input{width:16px;height:16px;accent-color:var(--blue)}.spacer{flex:1}
+.seek-row{display:flex;gap:12px;align-items:center;padding:0 20px 10px}.seek-row label{font-size:12px;white-space:nowrap}#seek{width:100%;accent-color:var(--blue)}#position{font-size:12px;min-width:90px;text-align:right;font-variant-numeric:tabular-nums}
+.step-nav{display:flex;flex-wrap:wrap;gap:5px;padding:0 20px 17px}.step-nav button{padding:0;width:30px;height:30px;font-size:12px}.step-nav button.ap{border-color:var(--purple);color:#3d2a5e}.step-nav button.ap.cl{border-color:#c27700;color:#5c3a00}.step-nav button.ap.fl{border-color:var(--red);color:#6e0811}.step-nav button[aria-current=step]{background:var(--blue);color:white;border-color:var(--blue)}
+.narration{display:grid;grid-template-columns:1.55fr 1fr;gap:25px;border-top:1px solid var(--line);background:#fafafa;padding:24px 26px;min-height:250px}.narration h2{font-size:25px;line-height:1.3;margin:5px 0 10px}.narration p{color:#424242}.payload{border:1px solid var(--line);border-left:3px solid var(--blue);border-radius:6px;background:white;padding:15px 18px}.payload strong{font-size:12px;text-transform:uppercase;letter-spacing:.05em}.payload p{margin:8px 0 0;font-size:14px}
+.pill{display:inline-block;font-size:11px;letter-spacing:.04em;font-weight:700;border-radius:10px;padding:1px 9px;margin-left:8px;background:#e9defa;color:#3d2a5e;text-transform:uppercase;vertical-align:middle}.pill.cl{background:#fdebc8;color:#5c3a00}.pill.fl{background:#f9d9dd;color:#6e0811}
+.card.warning{background:#fffaf5;border-color:#d6b090}.card.warning h3{color:var(--gold)}.card p{font-size:14px;margin:0}
+details{padding:16px 20px;border:1px solid var(--line);border-radius:8px;background:white;margin:14px 0}summary{cursor:pointer;font-weight:600}.table-scroll{overflow:auto}table{border-collapse:collapse;width:100%;font-size:13px;margin-top:14px}th,td{text-align:left;vertical-align:top;padding:11px 12px;border-bottom:1px solid var(--line)}th{background:#fafafa;font-weight:600}td{color:#424242}td:first-child{min-width:145px}code{background:#eff6fc;color:#0f548c;padding:2px 4px;border-radius:3px;overflow-wrap:anywhere}
+.callout{border-left:3px solid #8a5100;padding:12px 18px;background:#fffaf5;font-size:13px;margin-top:20px}.status{color:#b10e1c;font-size:13px;padding:0 20px}.status:empty{display:none}footer{font-size:12px;color:var(--muted);margin-top:24px}.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}
+@media(max-width:900px){main{padding:22px 16px 40px}.stamp{display:none}.narration{grid-template-columns:1fr;gap:12px}.cards{grid-template-columns:1fr}.toolbar,.controls{padding:12px}.tip,.modebox{padding:9px 12px}.truth{padding:12px;font-size:13px}.truth strong{font-size:14px}.spacer{display:none}#jump{max-width:270px}.table-scroll table{min-width:740px}}
+@media(max-width:520px){.truths{grid-template-columns:1fr}.truth strong{display:inline;margin-right:5px}.tabs button{padding:7px 9px;font-size:13px}.narration{padding:20px 16px}.narration h2{font-size:22px}.stage{max-height:490px}.tools{gap:7px}.controls{gap:8px}.seek-row{padding-left:12px;padding-right:12px}.step-nav{padding-left:12px;padding-right:12px}.routing{padding:10px 12px}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}@media print{main{padding:0}.toolbar,.controls,.seek-row,.step-nav{display:none}.stage{max-height:none;overflow:visible}.stage svg{min-width:0}.narration{display:block}.cards{display:block}.card{margin:10px 0}.workbench{break-inside:avoid}}
+</style>
+</head>
+<body>
+<main>
+<header><div><div class="eyebrow">Architecture in motion / Technical training</div><h1>Win32 app deployment with Intune.<br><span>Package, deploy and troubleshoot.</span></h1><p class="sub">Follow one app from the admin's source folder, through the .intunewin package and the Intune service, to the Intune Management Extension (IME) installing it on a Windows device. Switch the scenario to see a successful install, a detection or install failure, and an update through supersedence.</p><span class="badge">.intunewin package</span><span class="badge">System-context install</span><span class="badge">Conceptual sequence, not a stopwatch</span></div><div class="stamp"><strong>18 or 19 steps</strong>by scenario / 3 synchronized views<br>Engineer training<br>Offline-ready / no dependencies</div></header>
+<section class="truths" aria-label="Three essential facts">
+<div class="truth"><strong>01 / Package first.</strong>Complex apps (.exe, .msi, scripts, even .msu update packages) are wrapped into one .intunewin file with the Win32 Content Prep Tool, then delivered by the IME agent.</div>
+<div class="truth"><strong>02 / Rules decide the outcome.</strong>Requirements decide whether the app applies. Detection rules decide whether it is already installed and whether the install worked.</div>
+<div class="truth"><strong>03 / Troubleshoot by gate.</strong>Work the gates in order, from the app ID in the logs to the status reported, and merge the logs by time to follow one timeline.</div>
+</section>
+<section class="workbench" id="workbench" aria-label="Interactive Win32 app deployment trainer">
+<div class="toolbar"><div class="tabs" role="group" aria-label="Diagram view"><button data-view="architecture" aria-pressed="true">01 Architecture</button><button data-view="deployment" aria-pressed="false">02 Deployment flow</button><button data-view="troubleshooting" aria-pressed="false">03 Troubleshooting</button></div><div class="tools"><label class="modelabel" for="mode">Scenario</label><select id="mode"><option value="s">Successful install</option><option value="f">Detection fails / install error</option><option value="u">Update via supersedence</option></select><button id="zoom" aria-pressed="false">Zoom +</button><button id="fullscreen">Fullscreen</button></div></div>
+<div class="modebox" id="modebox" aria-live="polite"></div>
+<p class="tip" id="view-note"></p>
+<div class="stage" id="stage" tabindex="0" aria-label="Scrollable diagram. Scroll horizontally on smaller screens."></div>
+<div class="legend"><span><i class="swatch"></i>Admin and service exchanges</span><span><i class="swatch s"></i>Detection and requirement checks</span><span><i class="swatch c"></i>On-device processing</span><span>Numbers are teaching steps, not protocol fields or elapsed time.</span></div>
+<div class="routing" id="routing"></div>
+<div class="controls"><button id="play" class="primary" aria-label="Play animation">Play</button><button id="prev" aria-label="Previous step">Previous</button><button id="next" aria-label="Next step">Next</button><button id="replay">Replay</button><label for="speed">Speed</label><select id="speed"><option value=".5">0.5x</option><option value="1" selected>1x</option><option value="1.5">1.5x</option><option value="2">2x</option><option value="4">4x</option></select><label class="check"><input id="reduce" type="checkbox">Reduced motion</label><div class="spacer"></div><label class="sr-only" for="jump">Jump to step</label><select id="jump"></select></div>
+<div class="seek-row"><label for="seek">Seek</label><input id="seek" type="range" min="0" max="100" step="1" value="0"><output id="position" for="seek">1 / 18</output></div>
+<div class="step-nav" id="step-nav" role="group" aria-label="Choose a step"></div>
+<div id="status" class="status" role="status"></div>
+<div class="narration" aria-live="polite" aria-atomic="true"><div><div class="meta" id="step-meta"></div><h2 id="step-title"></h2><p id="step-text"></p><p id="step-route"></p></div><aside class="payload"><strong>Inside this exchange</strong><p id="step-payload"></p><strong id="check-label">Checkpoint</strong><p id="step-check"></p></aside></div>
+</section>
+<section class="cards" aria-label="Key distinctions">
+<article class="card"><h3>Why Win32 apps.</h3><p>Flexible detection rules, requirement rules (OS architecture, minimum OS version, disk space, RAM, CPU), dependencies, supersedence, and support for 32-bit and 64-bit apps.</p></article>
+<article class="card"><h3>Only the installer in the source folder.</h3><p>Everything in the source folder is packaged. A test package became huge because the folder also held other downloads.</p></article>
+<article class="card warning"><h3>Supersedence and dependencies.</h3><p>Supersedence cannot be used on an app that has a dependency. When replacing an app, enable uninstall previous version if the old one should be removed.</p></article>
+</section>
+<details open><summary>Prerequisites and when the IME is not installed</summary><div class="table-scroll"><table><thead><tr><th>Topic</th><th>What to know</th></tr></thead><tbody>
+<tr><td>Windows</td><td>Windows 10 version 1607 or later. Not the Home edition: Enterprise, Pro and Education are fine.</td></tr>
+<tr><td>Enrollment</td><td>The device is enrolled in Intune: Entra registered, joined or hybrid joined. Co-managed devices also work.</td></tr>
+<tr><td>App size</td><td>Up to 30 GB.</td></tr>
+<tr><td>IME install</td><td>The IME installs automatically when a PowerShell script or a Win32 app is assigned to a user or device. Its folder is under Program Files, in the Intune Management Extension folder. Script size limit: 200 KB, ASCII.</td></tr>
+<tr><td>Network</td><td>The required service endpoints must be reachable for the tenant scale unit. Find it in the admin center under Tenant administration > Tenant details.</td></tr>
+<tr><td>IME not installed if</td><td>Only a device group is targeted with no user (a user-group assignment is needed for the PowerShell script route), a local user is logged in, the device is a Surface Hub, the device is in S mode, or the enrollment type is unsupported.</td></tr>
+</tbody></table></div></details>
+<details open><summary>Packaging and upload: step by step</summary><div class="table-scroll"><table><thead><tr><th>Step</th><th>What to do</th><th>Notes</th></tr></thead><tbody>
+<tr><td>1. Source folder</td><td>Create a folder that contains only the installer.</td><td>Everything in the folder is packaged.</td></tr>
+<tr><td>2. Content Prep Tool</td><td>Run the tool and give it the source folder, the setup file name and an output folder.</td><td>The result is an .intunewin file.</td></tr>
+<tr><td>3. Add the app</td><td>Apps > Windows > Add > Win32 app. Select the .intunewin file.</td><td>Name, description and publisher are mandatory.</td></tr>
+<tr><td>4. Commands</td><td>Set the install and uninstall command lines.</td><td>Re-read them carefully; a typo causes failures after a successful download.</td></tr>
+<tr><td>5. Requirements</td><td>OS architecture, minimum OS version, disk space, RAM, CPU.</td><td>Decides whether the app applies to a device.</td></tr>
+<tr><td>6. Detection rule</td><td>Manual registry key, MSI product code, file, or script.</td><td>Used before install (already installed?) and after install (did it work?).</td></tr>
+<tr><td>7. Optional</td><td>Dependencies and supersedence.</td><td>Supersedence cannot be used on an app that has a dependency.</td></tr>
+<tr><td>8. Assign and create</td><td>Assign to groups as required or available, then create.</td><td>It may take about a minute to show.</td></tr>
+<tr><td>Example: Windows update package</td><td>Install command uses the Windows update standalone installer with the full .msu path, quiet and no restart. Requirement rule by version. Detection by script.</td><td>The same Win32 path delivers an .msu package.</td></tr>
+</tbody></table></div></details>
+<details open><summary>Deployment on the device and default re-evaluation</summary><div class="table-scroll"><table><thead><tr><th>Stage</th><th>What happens</th></tr></thead><tbody>
+<tr><td>Check-in</td><td>The admin uploads and assigns. The IME checks in and gets its assignments.</td></tr>
+<tr><td>App processing</td><td>The IME fetches the required apps and resolves the user sessions.</td></tr>
+<tr><td>Pre-install detection</td><td>Already installed? If yes, the app is reported as installed and processing stops.</td></tr>
+<tr><td>Applicability</td><td>The requirement rules are evaluated.</td></tr>
+<tr><td>Download and staging</td><td>Download to the incoming folder. Hash verification and decryption. Unzip to the staged folder. Cleanup of leftover content.</td></tr>
+<tr><td>Install</td><td>The installer runs the command line in the system context.</td></tr>
+<tr><td>Post-install detection and report</td><td>Detection runs again. The status is reported to Intune through the Company Portal reporting path.</td></tr>
+<tr><td>Re-evaluation</td><td>Failed or pending apps retry after about 24 hours. To retrigger sooner, an engineer can remove the app tracking entries on the device and restart the IME service.</td></tr>
+</tbody></table></div></details>
+<details open><summary>Troubleshooting gates in order</summary><div class="table-scroll"><table><thead><tr><th>Gate</th><th>Check</th></tr></thead><tbody>
+<tr><td>a. App ID</td><td>Search the logs for the app ID and confirm it matches the app in the tenant. The ID is visible in the app URL in the admin center.</td></tr>
+<tr><td>b. Session and user</td><td>User session resolution succeeded.</td></tr>
+<tr><td>c. Required app</td><td>The required app was fetched.</td></tr>
+<tr><td>d. Pre-install detection</td><td>Read the detection result.</td></tr>
+<tr><td>e. Applicability</td><td>The requirement rules were met.</td></tr>
+<tr><td>f. Download</td><td>The download job finished and the content was decrypted.</td></tr>
+<tr><td>g. Install</td><td>The install started; read the installer own log, for example an MSI log.</td></tr>
+<tr><td>h. Post-install detection</td><td>The detection rule found the app.</td></tr>
+<tr><td>i. Status</td><td>The status was reported.</td></tr>
+<tr><td>Tip</td><td>Merge the logs in a log viewer that merges by time, so you do not jump between files. Logs were traditionally called IME logs and are now organized by app workload logs; the idea is the same.</td></tr>
+</tbody></table></div></details>
+<details open><summary>Common scenarios</summary><div class="table-scroll"><table><thead><tr><th>Scenario</th><th>Symptom and cause</th><th>Action</th></tr></thead><tbody>
+<tr><td>S1. SSL inspection</td><td>Some devices fail to download or install. A network security appliance performs SSL inspection on required endpoints.</td><td>Bypass or disable inspection for the Intune endpoints. Always check the network requirements first.</td></tr>
+<tr><td>S2. Supersedence</td><td>The old app is not replaced.</td><td>Configure the replacement correctly and enable uninstall previous version.</td></tr>
+<tr><td>S3. Download stuck pending</td><td>App status is keyed by the user. Managed apps query by user rather than by device.</td><td>Changing the primary user of the device resolved it.</td></tr>
+<tr><td>S4. Conflicting assignment</td><td>A device group is set to Required while All users is set to Available.</td><td>Avoid conflicting intent.</td></tr>
+<tr><td>S5. Installer not silent</td><td>Installer is not silent, or vendor-specific failures.</td><td>Ask the app publisher for the correct silent switches.</td></tr>
+<tr><td>S6. Command line typo</td><td>Cannot find the file specified, after the download job succeeds. A misspelled word in the install or uninstall command line.</td><td>Re-read the command line carefully.</td></tr>
+</tbody></table></div></details>
+<div class="callout"><strong>Timing is conceptual, not a stopwatch.</strong> Delivery, reporting and retries depend on connectivity and device state. Steps are logical; a moving packet is never proof of success or a promised delay.</div>
+<footer>Win32 app deployment training / Open this HTML directly in a modern browser. All visuals and controls are local. Space toggles playback when the diagram area has focus; Left/Right moves between steps. Check current portal wording in your own tenant.</footer>
+</main>
+<script>
+'use strict';
+/* lane: p admin and service exchange; s detection and requirement checks; c on-device processing. m: s success, f detection fails / install error, u supersedence */
+const DEF='Name, description and publisher are mandatory. Set the install and uninstall command lines, the requirements (OS architecture, minimum OS version, disk space, RAM, CPU) and a detection rule: manual registry key, MSI product code, file or script. Dependencies and supersedence are optional.';
+const steps=[
+{id:'src',m:'sfu',lane:'p',from:'admin',to:'src',gate:0,phase:'Package',title:'Installer goes in its own source folder',text:'Put only the installer in a dedicated source folder. Everything in the folder is packaged, so extra files make the package larger; a test package became huge because the folder held other downloads.',payload:'A source folder that contains just the installer.',check:'Look inside the folder before packaging: only the installer should be there.'},
+{id:'prep',m:'sfu',lane:'p',from:'src',to:'prep',gate:0,phase:'Package',title:'Content Prep Tool creates the .intunewin',text:'Run the Win32 Content Prep Tool with the source folder, the setup file name and an output folder. It wraps the content into one .intunewin file. The installer can be an .exe, an .msi, a script, or even a Windows update package such as .msu.',payload:'Source folder, setup file name and output folder in; one .intunewin file out.',check:'The .intunewin exists in the output folder and its size is what you expect.'},
+{id:'upload',m:'sfu',lane:'p',from:'prep',to:'content',gate:0,phase:'Upload',title:'The .intunewin is uploaded to Intune',text:'In the admin center go to Apps > Windows > Add and choose Win32 app, then select the .intunewin file. The Intune service holds the package content for delivery to devices.',payload:'The .intunewin package.',check:'The package appears with the app being created.'},
+{id:'define',m:'sfu',lane:'p',from:'admin',to:'app',gate:0,phase:'Configure',title:{s:'Admin defines the app',f:'Admin defines the app: commands and rules',u:'Admin defines the replacement app with supersedence'},text:{s:DEF+' 32-bit and 64-bit apps are supported.',f:DEF+' These are exactly what the device will later run and check, so they must match what the installer really does.',u:DEF+' Add supersedence: select the app being replaced and enable uninstall previous version when the old app should be removed. Supersedence cannot be used on an app that has a dependency.'},payload:{s:'App details, command lines, requirement rules and a detection rule.',f:'App details, command lines, requirement rules and a detection rule that must match the installer.',u:'The new app, plus the supersedence relationship to the old app.'},check:{s:'The app ID is visible in the app URL in the admin center. Note it for the logs.',f:'A misspelled word in a command line or a rule that does not match the installer shows up only later, on the device.',u:'Check the supersedence settings and that the replaced app has no dependency.'}},
+{id:'assign',m:'sfu',lane:'p',from:'app',to:'groups',gate:0,phase:'Assign',title:'App is assigned and created',text:{s:'Assign the app to groups as required or available, then create it. It may take about a minute to show.',f:'Assign the app to groups as required or available, then create it. It may take about a minute to show.',u:'Assign the replacement app to groups as required or available, then create it. It may take about a minute to show.'},payload:'Group assignments with an intent: required or available.',check:{s:'Use one clear intent per group.',f:'Avoid conflicting intent: a device group set to Required while All users is set to Available can stop the app installing.',u:'Use one clear intent per group.'}},
+{id:'checkin',m:'sfu',lane:'p',from:'intune',to:'ime',gate:1,phase:'Check-in',title:'IME checks in and gets assignments',text:'The Intune Management Extension (IME) on the device checks in with the Intune service and receives its assignments. The IME installs automatically when a PowerShell script or Win32 app is assigned to a user or device.',payload:'Assignments for this device and user.',check:'If the IME is missing, see the cases above where it is not installed.'},
+{id:'session',m:'sfu',lane:'p',from:'ime',to:'intune',gate:1,phase:'App processing',title:'App processing starts: user session resolved',text:'The IME starts app processing and resolves the user sessions on the device. Managed apps are queried by user rather than by device, so app status is keyed by the user.',payload:'User session information for the device.',check:'Session and user resolution must succeed before anything else.'},
+{id:'fetch',m:'sfu',lane:'p',from:'intune',to:'ime',gate:2,phase:'App processing',title:'Required apps are fetched',text:'The IME fetches the list of required apps for the resolved user sessions.',payload:'The list of required apps.',check:'The app should appear in the list. Search the logs for its app ID.'},
+{id:'pre',m:'sfu',lane:'s',from:'ime',to:'pre',gate:3,phase:'Detection',title:'Pre-install detection: already installed?',text:{s:'Before anything is downloaded, the IME runs the detection rule. If the app is already detected, it is reported as installed and processing stops. Here nothing is found, so processing continues.',f:'Before anything is downloaded, the IME runs the detection rule. If the app is already detected, it is reported as installed and processing stops. Here nothing is found, so processing continues.',u:'Before anything is downloaded, the IME runs the detection rule of the new app. If it is already detected, it is reported as installed and processing stops. Here it is not found, so processing continues.'},payload:'Detection rule result: not detected.',check:'Already detected is expected, not a failure.'},
+{id:'appl',m:'sfu',lane:'s',from:'pre',to:'req',gate:4,phase:'Applicability',title:'Applicability: are the requirements met?',text:'The IME evaluates the requirement rules: OS architecture, minimum OS version, disk space, RAM and CPU. If they are not met, the app is not applicable and does not install.',payload:'Requirement rule results.',check:'Compare the rules with the real device: architecture, OS version, free disk space.'},
+{id:'dl',m:'sfu',lane:'c',from:'content',to:'incoming',gate:5,phase:'Download',title:'Content downloads to the incoming folder',text:'The IME starts a download job and the package content arrives in the incoming folder on the device.',payload:'The encrypted package content.',check:'Repeated download failures on some devices point to the network, for example SSL inspection on required endpoints. Check the network requirements first.'},
+{id:'verify',m:'sfu',lane:'c',from:'incoming',to:'ime',gate:5,phase:'Staging',title:'Staging: hash verification and decryption',text:'The IME verifies the content hash and decrypts the package.',payload:'Hash check and decryption result.',check:'A successful download job is not enough; confirm the decryption too.'},
+{id:'unzip',m:'sfu',lane:'c',from:'ime',to:'staged',gate:5,phase:'Staging',title:'Content is unzipped to the staged folder',text:'The IME unzips the decrypted content into the staged folder, ready for the installer.',payload:'Unpacked installer files.',check:'The staged folder holds the installer and its files.'},
+{id:'cleanup',m:'sfu',lane:'c',from:'ime',to:'incoming',gate:5,phase:'Staging',title:'Leftover content is cleaned up',text:'The IME cleans up leftover content from the download.',payload:'Cleanup of leftover content.',check:'Staging is finished; the install comes next.'},
+{id:'supuninst',m:'u',lane:'c',from:'ime',to:'tracking',gate:6,phase:'Supersedence',title:'Previous version is replaced',text:'With supersedence configured and uninstall previous version enabled, the old app is removed as the new app replaces it.',payload:'Replacement of the old app by the new one.',check:'If the old app stays, recheck the supersedence settings and that uninstall previous version is on.'},
+{id:'install',m:'sfu',lane:'c',from:'staged',to:'installer',gate:6,phase:'Install',title:{s:'Installer runs in the system context',f:'Install command runs but returns an error',u:'New version installs in the system context'},text:{s:'The IME runs the install command line in the system context. The installer writes its own log, for example an MSI log.',f:'The IME runs the install command line in the system context and it fails. For example, a misspelled word in the command line gives cannot find the file specified even though the download job succeeded, or the installer is not silent.',u:'The IME runs the install command line of the new app in the system context. The installer writes its own log, for example an MSI log.'},payload:{s:'Install command line and the installer own log.',f:'Install command line, an error result and the installer own log.',u:'Install command line and the installer own log.'},check:{s:'Read the installer own log for what it did.',f:'Re-read the command line carefully, and ask the app publisher for correct silent switches.',u:'Read the installer own log for what it did.'}},
+{id:'post',m:'sfu',lane:'s',from:'installer',to:'post',gate:7,phase:'Detection',title:{s:'Post-install detection finds the app',f:'Post-install detection fails',u:'Post-install detection finds the new version'},text:{s:'The IME runs the detection rule again and finds the app, so the install is a success.',f:'The IME runs the detection rule again and it does not find the app, so the install is treated as failed. Compare the rule with what the installer really creates.',u:'The IME runs the detection rule again and finds the new version, so the replacement is a success.'},payload:{s:'Detection rule result: detected.',f:'Detection rule result: not detected.',u:'Detection rule result: detected.'},check:{s:'Detected after install means the rule and installer agree.',f:'Check the registry key, product code, file or script used by the rule.',u:'Detected after install means the rule and installer agree.'}},
+{id:'report',m:'sfu',lane:'p',from:'ime',to:'report',gate:8,phase:'Report',title:{s:'IME reports installed',f:'IME reports the failure',u:'IME reports the replacement'},text:{s:'The status is reported to the Intune service through the Company Portal reporting path.',f:'The failed status is reported to the Intune service through the Company Portal reporting path.',u:'The status of the new app is reported to the Intune service through the Company Portal reporting path.'},payload:{s:'Installed status.',f:'Failed status.',u:'Installed status for the new app.'},check:'Status appears in the admin center after reporting.'},
+{id:'retry',m:'f',lane:'c',from:'ime',to:'tracking',gate:8,phase:'Retry',title:'Failed apps retry after about 24 hours',text:'By default, failed or pending apps are re-evaluated after about 24 hours. To retrigger sooner, an engineer can remove the app tracking entries on the device and restart the IME service.',payload:'App tracking entries on the device.',check:'Fix the cause first (command line, rule, network), then retrigger.'},
+{id:'adminview',m:'sfu',lane:'p',from:'report',to:'admin',gate:8,phase:'Operate',title:{s:'Admin sees the installed app',f:'Admin sees the failure and follows the gates',u:'Admin sees the replacement'},text:{s:'The app shows as installed in the admin center.',f:'The app shows a failure in the admin center. Work the gates in order, using the app ID to find the right logs.',u:'The new app shows as installed and replaces the old one.'},payload:{s:'Installed status.',f:'Failed status and the app ID.',u:'Installed status for the new app.'},check:{s:'Allow for the normal reporting delay.',f:'Merge the logs by time in a log viewer to follow one timeline.',u:'If the old app remains, see scenario S2.'}}
+];
+const gates=[
+{label:'Gate a',title:'App ID matches the tenant',detail:'Is this the right app?',check:'Search the logs for the app ID and confirm it matches the app in the tenant. The ID is visible in the app URL in the admin center.',step:'define'},
+{label:'Gate b',title:'Session and user resolved',detail:'User resolution succeeded?',check:'Confirm the user session was resolved. Managed apps are queried by user, not by device, so a wrong or missing user can leave an app pending (see scenario S3).',step:'session'},
+{label:'Gate c',title:'Required app fetched',detail:'Is the app in the list?',check:'Confirm the required app list was fetched and contains this app. If it never appears, recheck the assignment and its intent.',step:'fetch'},
+{label:'Gate d',title:'Pre-install detection',detail:'Already installed?',check:'Read the detection result before install. If the app is already detected, it is reported as installed and processing stops. That is expected, not a failure.',step:'pre'},
+{label:'Gate e',title:'Applicability',detail:'Requirements met?',check:'Check the requirement rules: OS architecture, minimum OS version, disk space, RAM and CPU. A device that does not meet them is not applicable.',step:'appl'},
+{label:'Gate f',title:'Download and decryption',detail:'Job done, content decrypted?',check:'Confirm the download job finished and the content was decrypted. Repeated download failures on some devices point to the network; check the network requirements first.',step:'dl'},
+{label:'Gate g',title:'Install start and installer log',detail:'Did the installer run?',check:'Confirm the install started, then read the installer own log, for example an MSI log. Check the install and uninstall command lines for typos.',step:'install'},
+{label:'Gate h',title:'Post-install detection',detail:'Does the rule find the app?',check:'After install the detection rule runs again. If it does not find the app, the install is a failure even when the installer ran. Compare the rule with what the installer really creates.',step:'post'},
+{label:'Gate i',title:'Status reported',detail:'Result reaches Intune',check:'Confirm the status was reported to Intune through the Company Portal reporting path. Failed or pending apps retry after about 24 hours by default.',step:'report'},
+{label:'Scenario S1',title:'S1. SSL inspection',detail:'Some devices fail to download',check:'A network security appliance performing SSL inspection on required endpoints can break download and install on some devices. Bypass or disable inspection for the Intune endpoints, and always check the network requirements first.',step:'dl'},
+{label:'Scenario S2',title:'S2. Supersedence not replacing',detail:'The old app stays',check:'Configure the replacement correctly and enable uninstall previous version when replacing. Supersedence cannot be used on an app that has a dependency.',step:'supuninst',alt:'define'},
+{label:'Scenario S3',title:'S3. Download stuck pending',detail:'Status is keyed by the user',check:'App status is keyed by the user. Changing the primary user of the device resolved a stuck pending download, because managed apps are queried by user rather than by device.',step:'session'},
+{label:'Scenario S4',title:'S4. Conflicting assignment',detail:'Required versus Available',check:'A device group set to Required while All users is set to Available can stop the app installing. Avoid conflicting intent for the same app.',step:'assign'},
+{label:'Scenario S5',title:'S5. Installer not silent',detail:'Vendor-specific failures',check:'Ask the app publisher for the correct silent switches and use them in the install command line.',step:'install'},
+{label:'Scenario S6',title:'S6. Command line typo',detail:'Cannot find the file specified',check:'A typo, for example a misspelled word, in the install or uninstall command line gives cannot find the file specified after the download job succeeds. Read the command line carefully.',step:'install'}
+];
+const tipText='Use a log viewer that merges logs by time, so you do not jump between files. Logs were called IME logs; they are now organized by app workload logs.';
+const modeInfo={
+s:{name:'Successful install',count:'18 steps',cls:'',tag:'',note:'Everything passes: not yet installed, requirements met, content verified, install succeeds and detection finds the app.',changes:['Package, upload, define and assign, then the IME checks in and processes the app.','Detection runs twice: before install (not installed yet) and after install (found).','Status is reported to Intune through the Company Portal reporting path.']},
+f:{name:'Detection fails / install error',count:'19 steps',cls:'fail',tag:'FAILURE PATH',note:'The install returns an error, or detection does not find the app afterwards, so the app is reported as failed.',changes:['Red steps: the install error, the failed post-install detection and the failed status.','Failed or pending apps retry after about 24 hours; an engineer can retrigger sooner by removing the tracking entries and restarting the IME service.','Work the gates in order and check the command lines, the detection rule and the network.']},
+u:{name:'Update via supersedence',count:'19 steps',cls:'classic',tag:'SUPERSEDENCE',note:'A new app supersedes an older one. Supersedence cannot be used on an app that has a dependency.',changes:['Gold steps: supersedence is configured, then the previous version is replaced.','Enable uninstall previous version when the old app should be removed.','The new app is detected after install and its status is reported.']}
+};
+const $=id=>document.getElementById(id);
+let mode='s',index=0,phase=0,playing=false,view='architecture',last=0,zoom=false,raf=0,gateSel=null;
+const duration=6500;
+const motionPreference=matchMedia('(prefers-reduced-motion: reduce)');
+$('reduce').checked=motionPreference.matches;
+const V=x=>(x&&typeof x==='object')?x[mode]:x;
+const active=()=>steps.filter(s=>s.m.includes(mode));
+const cur=()=>active()[index];
+const modeOnly=s=>s.m!=='sfu';
+const defs=`<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#b0b0b0"/></marker><marker id="active-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#0f6cbd"/></marker><marker id="s-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#6b4c9a"/></marker><marker id="c-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#0b6a0b"/></marker></defs>`;
+const COLX=[40,345,650,955],ROWY=[70,185,470,615],NW=265,NH=84,GAPY=[170,370,585];
+const nodes={
+admin:{c:0,r:0,title:'IT admin',detail:'Intune admin center',icon:'ADMIN',short:'Admin'},
+src:{c:1,r:0,title:'Source folder',detail:'Only the installer inside',icon:'PACKAGING',short:'Source'},
+prep:{c:2,r:0,title:'Content Prep Tool',detail:'Creates the .intunewin file',icon:'PACKAGING',short:'Prep tool'},
+intune:{c:3,r:0,title:'Intune service',detail:'Assigns and tracks apps',icon:'CONTROL PLANE',short:'Intune'},
+app:{c:0,r:1,title:{s:'Win32 app',f:'Win32 app',u:'New app (supersedes old)'},detail:{s:'Commands, rules, assignments',f:'Commands, rules, assignments',u:'Supersedence and uninstall option'},icon:'APP DEFINITION',short:'App'},
+groups:{c:1,r:1,title:'Assigned groups',detail:'Required or available',icon:'ASSIGNMENT',short:'Groups'},
+content:{c:2,r:1,title:'Package content',detail:'.intunewin held by the service',icon:'CONTENT',short:'Content'},
+report:{c:3,r:1,title:'Status in Intune',detail:'Via Company Portal reporting path',icon:'REPORTING',short:'Report'},
+ime:{c:0,r:2,title:'IME agent',detail:'Intune Management Extension',icon:'DEVICE',short:'IME'},
+incoming:{c:1,r:2,title:'Incoming folder',detail:'Download lands here',icon:'DEVICE',short:'Incoming'},
+staged:{c:2,r:2,title:'Staged folder',detail:'Unzipped content',icon:'DEVICE',short:'Staged'},
+installer:{c:3,r:2,title:'Installer',detail:'Runs in the system context',icon:'DEVICE',short:'Installer'},
+pre:{c:0,r:3,title:'Pre-install detection',detail:'Already installed?',icon:'DETECTION',short:'Pre-detect'},
+req:{c:1,r:3,title:'Requirements check',detail:'Architecture, OS, disk, RAM, CPU',icon:'DETECTION',short:'Require'},
+post:{c:2,r:3,title:'Post-install detection',detail:'Did the install work?',icon:'DETECTION',short:'Post-detect'},
+tracking:{c:3,r:3,title:{s:'App tracking entries',f:'App tracking entries',u:'Previous app version'},detail:{s:'Per-app state on the device',f:'Retry about 24 hours',u:'Removed when replaced'},icon:'DEVICE',short:'Tracking'}
+};
+const hlSet={s:[],f:['installer','post','tracking'],u:['app','tracking']};
+const dimSet={s:['tracking'],f:[],u:[]};
+const NX=k=>COLX[nodes[k].c],NY=k=>ROWY[nodes[k].r];
+function simple(a,b){const A=nodes[a],B=nodes[b];return (A.r===B.r&&Math.abs(A.c-B.c)===1)||(A.c===B.c&&Math.abs(A.r-B.r)===1);}
+function route(a,b){
+const A=nodes[a],B=nodes[b],ax=COLX[A.c],ay=ROWY[A.r],bx=COLX[B.c],by=ROWY[B.r],off=a<b?-6:6;
+if(A.r===B.r&&Math.abs(A.c-B.c)===1){const y=ay+42+off,fw=B.c>A.c;return `M${fw?ax+NW:ax} ${y} L${fw?bx:bx+NW} ${y}`;}
+if(A.r===B.r){const x1=ax+132+off,x2=bx+132+off;return `M${x1} ${ay} L${x1} ${ay-18} L${x2} ${ay-18} L${x2} ${ay}`;}
+if(A.c===B.c&&Math.abs(A.r-B.r)===1){const x=ax+132+off;return B.r>A.r?`M${x} ${ay+NH} L${x} ${by}`:`M${x} ${ay} L${x} ${by+NH}`;}
+const sy=ay+42+off,ty=by+42+off,ls=ax-14+off/2,lt=bx-14+off/2,gy=GAPY[Math.min(A.r,B.r)]+off;
+return `M${ax} ${sy} L${ls} ${sy} L${ls} ${gy} L${lt} ${gy} L${lt} ${ty} L${bx} ${ty}`;}
+function nodeMarkup(id){const n=nodes[id],s=cur();let cls='',tag='';
+if(hlSet[mode].includes(id)){cls=' hl';tag=`<text class="tag" x="${NW-12}" y="22">${modeInfo[mode].tag}</text>`;}
+if(dimSet[mode].includes(id)){cls=' dim';tag=`<text class="tag" x="${NW-12}" y="22">NOT NEEDED</text>`;}
+const act=[s.from,s.to].includes(id)?' active':'';
+return `<g class="node${cls}${act}" transform="translate(${NX(id)} ${NY(id)})"><rect width="${NW}" height="${NH}"/><text class="icon" x="14" y="22">${n.icon}</text>${tag}<text class="title" x="14" y="48">${V(n.title)}</text><text class="detail" x="14" y="70">${V(n.detail)}</text></g>`;}
+function packetMarkup(){const l=cur().lane;return `<g class="packet ${l}" id="packet" aria-hidden="true"><circle r="16"/><text>${index+1}</text></g>`;}
+function architecture(){
+const s=cur(),seen={},list=active();list.forEach(x=>{seen[x.from+'>'+x.to]=route(x.from,x.to);});
+return `<svg viewBox="0 0 1280 780" role="img" aria-labelledby="diagram-title diagram-desc">${defs}<title id="diagram-title">Win32 app deployment, ${modeInfo[mode].name}, architecture, step ${index+1}</title><desc id="diagram-desc">Admin, source folder, Content Prep Tool and Intune service, app definition, groups, package content and status reporting in the cloud, and the Windows device with the Intune Management Extension, its folders, checks and installer. Scenario: ${modeInfo[mode].name}. The active arrow is ${V(nodes[s.from].title)} to ${V(nodes[s.to].title)}.</desc>
+<text class="ribbon" x="24" y="26">SCENARIO: ${modeInfo[mode].name.toUpperCase()}. ${modeInfo[mode].note}</text>
+<rect class="zone cloud" x="25" y="42" width="1230" height="258" rx="8"/><text class="zone-label" x="40" y="292">ADMIN WORKSTATION, ADMIN CENTER AND INTUNE SERVICE</text>
+<rect class="zone dev" x="25" y="425" width="1230" height="300" rx="8"/><text class="zone-label" x="40" y="716">WINDOWS DEVICE (SYSTEM CONTEXT)</text>
+${Object.keys(seen).filter(k=>simple(...k.split('>'))).map(k=>`<path class="edge" d="${seen[k]}"/>`).join('')}
+<path class="active-edge ${s.lane}" id="active-path" d="${route(s.from,s.to)}"/>
+${Object.keys(nodes).map(nodeMarkup).join('')}
+<text class="diagram-note" x="30" y="762">${mode==='s'?'Dashed node = not needed in this scenario.':mode==='f'?'Red = failure path.':'Gold = supersedence specific parts.'} Boundaries show responsibility, not hosting topology.</text>
+${packetMarkup()}</svg>`;
+}
+const laneOrder=['admin','src','prep','content','app','groups','intune','ime','incoming','staged','installer','pre','req','post','tracking','report'];
+function deployment(){
+const gap=76,lane=k=>60+laneOrder.indexOf(k)*gap,list=active(),rowH=66,top=62;
+const H=top+list.length*rowH+60;
+return `<svg viewBox="0 0 1280 ${H}" role="img" aria-labelledby="diagram-title diagram-desc">${defs}<title id="diagram-title">${modeInfo[mode].name} deployment flow, ${list.length} steps</title><desc id="diagram-desc">A logical sequence from packaging to reporting. Steps specific to the chosen scenario are labelled. Not a strict protocol trace.</desc>
+${laneOrder.map(k=>`<text class="seq-head" x="${lane(k)}" y="28" text-anchor="middle">${nodes[k].short}</text><line class="life" x1="${lane(k)}" x2="${lane(k)}" y1="40" y2="${H-40}"/>`).join('')}
+${list.map((s,i)=>{const y=top+i*rowH+28,a=lane(s.from),b=lane(s.to),on=i===index;return `<g><rect class="seq-row${modeOnly(s)?' ap':''}${on?' active':''}" x="15" y="${y-26}" width="1250" height="${rowH-4}" rx="5"/><text class="seq-label" x="26" y="${y-6}">${i+1}. ${V(s.title)}</text><path class="${on?'active-edge '+s.lane:'edge'}" ${on?'id="active-path"':''} d="M${a} ${y+14} L${b} ${y+14}"/></g>`;}).join('')}
+<text class="diagram-note" x="26" y="${H-14}">Lines are logical exchanges. Tinted rows exist only in the selected scenario. Timing is asynchronous.</text>${packetMarkup()}</svg>`;
+}
+function wrap(t,n){const L=[''];t.split(' ').forEach(w=>{const c=L[L.length-1];if(c&&(c+' '+w).length>n)L.push(w);else L[L.length-1]=c?c+' '+w:w;});return L;}
+function troubleshooting(){
+const s=cur(),G=gates,g=gateSel!==null?gateSel:V(s.gate),n=G.length;
+const cx=40+(n%4)*300,cy=70+Math.floor(n/4)*190,cw=1240-cx;
+const cl=wrap(tipText,Math.floor((cw-32)/7.2));
+return `<svg viewBox="0 0 1280 890" role="img" aria-labelledby="diagram-title diagram-desc">${defs}<title id="diagram-title">Troubleshooting gates in order</title><desc id="diagram-desc">Nine ordered diagnostic gates and six common scenarios. Select a tile to jump to its step.</desc><text class="zone-label" x="40" y="42">WORK THE GATES IN ORDER, THEN CHECK THE COMMON SCENARIOS</text><text class="ribbon" x="860" y="42">Scenario: ${modeInfo[mode].name}</text>
+${G.map((it,i)=>{const x=40+(i%4)*300,y=70+Math.floor(i/4)*190,on=i===g,L=wrap(it.title,22);return `<g class="node gate${on?' active':''}" data-gate="${i}" role="button" tabindex="0" aria-label="${it.label}: ${it.title}: ${it.detail}" transform="translate(${x} ${y})"><rect width="280" height="160"/><text class="icon" x="16" y="28">${it.label.toUpperCase()}</text><text class="title" x="16" y="64">${L[0]}</text><text class="title" x="16" y="88">${L[1]||''}</text><text class="detail" x="16" y="118">${it.detail}</text><text class="detail" x="16" y="142">Select to inspect the step</text></g>`;}).join('')}
+<g class="node collect" transform="translate(${cx} ${cy})"><rect width="${cw}" height="160"/><text class="icon" x="16" y="28">TIP</text><text class="title" x="16" y="58">Merge the logs</text>${cl.slice(0,5).map((t,i)=>`<text class="detail" x="16" y="${84+i*20}">${t}</text>`).join('')}</g>
+<path class="active-edge ${s.lane}" id="active-path" d="M60 850 L1220 850"/>${packetMarkup()}<text class="diagram-note" x="40" y="880">Work the gates in order: a to i. Scenarios S1 to S6 are common causes to compare against.</text></svg>`;
+}
+function renderDiagram(scroll=false){
+const old=$('stage').scrollTop;
+$('stage').className='stage'+(zoom?' zoom':'')+(modeInfo[mode].cls?' '+modeInfo[mode].cls:'');
+$('stage').innerHTML=view==='architecture'?architecture():view==='deployment'?deployment():troubleshooting();
+$('stage').scrollTop=old;
+if(view==='deployment'&&scroll){const svg=$('stage').querySelector('svg'),vb=svg.viewBox.baseVal,scale=svg.getBoundingClientRect().width/vb.width;$('stage').scrollTop=Math.max(0,(62+index*66)*scale-$('stage').clientHeight*.45);}
+if(view==='troubleshooting')$('stage').querySelectorAll('[data-gate]').forEach(el=>{const act=()=>{const i=Number(el.dataset.gate),it=gates[i],L=active();let k=L.findIndex(s=>s.id===it.step);if(k<0&&it.alt)k=L.findIndex(s=>s.id===it.alt);go(k<0?0:k,0,i);};
+el.addEventListener('click',act);el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();act();}});});
+updatePacket();
+}
+function updatePacket(){const path=$('active-path'),packet=$('packet');if(!path||!packet)return;const t=$('reduce').checked?.5:phase;const p=path.getPointAtLength(path.getTotalLength()*Math.min(.97,Math.max(.03,t)));packet.setAttribute('transform',`translate(${p.x} ${p.y})`);}
+function renderModeBox(){const m=modeInfo[mode];$('modebox').className='modebox'+(m.cls?' '+m.cls:'');$('modebox').innerHTML=`<strong>Scenario: ${m.name}</strong> / ${m.count}. ${m.note}<ul>${m.changes.map(c=>`<li>${c}</li>`).join('')}</ul>`;}
+function renderText(){
+const list=active(),s=cur(),gi=gateSel!==null?gateSel:V(s.gate),g=gates[gi];
+$('step-meta').innerHTML=`Step ${index+1} / ${list.length} - ${V(s.phase)}${modeOnly(s)?`<span class="pill${mode==='u'?' cl':mode==='f'?' fl':''}">${modeInfo[mode].name} only</span>`:''}`;
+$('step-title').textContent=V(s.title);$('step-text').textContent=V(s.text);
+$('step-route').textContent=`Logical direction: ${V(nodes[s.from].title)} -> ${V(nodes[s.to].title)} (${s.lane==='p'?'admin and service exchange':s.lane==='s'?'detection and requirement checks':'on-device processing'}).`;
+$('step-payload').textContent=V(s.payload);
+$('check-label').textContent=view==='troubleshooting'?`${g.label}: ${g.title}`:'Checkpoint';
+$('step-check').textContent=view==='troubleshooting'?g.check:V(s.check);
+$('jump').value=String(index);$('prev').disabled=index===0;$('next').disabled=index===list.length-1;
+$('step-nav').querySelectorAll('button').forEach((el,i)=>{if(i===index)el.setAttribute('aria-current','step');else el.removeAttribute('aria-current');});
+$('view-note').textContent=view==='architecture'?'Boundaries show responsibility, not hosting topology. Switch the scenario to see the nodes, labels and steps change.':view==='deployment'?'Scroll to inspect the sequence. Tinted rows exist only in the selected scenario. Lines are logical exchanges.':'Select a tile to jump to its step. Work the gates in order.';
+$('routing').textContent=mode==='s'?'Successful install: the IME checks in, finds the app not yet installed, downloads and verifies the package, installs it in the system context, detects it and reports installed.':mode==='f'?'Detection fails or install error: the install returns an error or the detection rule does not find the app, so the app is reported as failed and retried after about 24 hours.':'Update via supersedence: a new app supersedes the old one; with uninstall previous version enabled the old app is removed as the new one installs.';
+updatePosition();
+}
+function updatePosition(){const n=active().length,v=Math.min(n*100-1,Math.floor(index*100+phase*100));$('seek').value=String(v);$('seek').setAttribute('aria-valuetext',`Step ${index+1} of ${n}: ${V(cur().title)}`);$('position').textContent=`${index+1} / ${n}`;}
+function buildNav(){const list=active();$('seek').max=String(list.length*100-1);
+$('jump').innerHTML=list.map((s,i)=>`<option value="${i}">${String(i+1).padStart(2,'0')} / ${V(s.title)}</option>`).join('');
+$('step-nav').innerHTML=list.map((s,i)=>`<button class="${modeOnly(s)?'ap'+(mode==='u'?' cl':' fl'):''}" title="${V(s.title)}" aria-label="Step ${i+1}: ${V(s.title)}" data-step="${i}">${i+1}</button>`).join('');}
+function go(i,p=0,g=null){index=Math.max(0,Math.min(active().length-1,i));phase=p;last=0;gateSel=g;renderText();renderDiagram(true);}
+function setPlaying(v){playing=v;$('play').textContent=v?'Pause':'Play';$('play').setAttribute('aria-label',v?'Pause animation':'Play animation');last=0;cancelAnimationFrame(raf);if(v)raf=requestAnimationFrame(tick);}
+function tick(now){if(!playing)return;if(!last)last=now;phase+=(now-last)*Number($('speed').value)/duration;last=now;
+if(phase>=1){if(index===active().length-1){phase=.99;setPlaying(false);updatePosition();updatePacket();return;}phase-=1;index++;gateSel=null;renderText();renderDiagram(true);}
+updatePosition();if(!$('reduce').checked)updatePacket();raf=requestAnimationFrame(tick);}
+function setMode(m){const curId=cur().id;const pos=steps.findIndex(s=>s.id===curId);mode=m;gateSel=null;buildNav();const list=active();let k=list.findIndex(s=>s.id===curId);if(k<0){k=list.findIndex(s=>steps.indexOf(s)>pos);if(k<0)k=list.length-1;}index=k;phase=0;last=0;renderModeBox();renderText();renderDiagram(true);}
+$('mode').addEventListener('change',()=>setMode($('mode').value));
+$('step-nav').addEventListener('click',e=>{const b=e.target.closest('button[data-step]');if(b)go(Number(b.dataset.step));});
+$('play').addEventListener('click',()=>{if(!playing&&index===active().length-1&&phase>=.99)go(0);setPlaying(!playing);});
+$('prev').addEventListener('click',()=>go(index-1));$('next').addEventListener('click',()=>go(index+1));
+$('replay').addEventListener('click',()=>{go(0);setPlaying(true);});
+$('jump').addEventListener('change',()=>go(Number($('jump').value)));
+$('seek').addEventListener('input',()=>{const v=Number($('seek').value),i=Math.floor(v/100);if(i!==index)gateSel=null;go(i,(v%100)/100,gateSel);});
+$('reduce').addEventListener('change',updatePacket);
+motionPreference.addEventListener('change',e=>{$('reduce').checked=e.matches;updatePacket();});
+$('speed').addEventListener('change',()=>{last=0;});
+document.querySelectorAll('[data-view]').forEach(el=>el.addEventListener('click',()=>{view=el.dataset.view;document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',String(b===el)));$('stage').scrollTop=0;renderText();renderDiagram(true);}));
+$('zoom').addEventListener('click',()=>{zoom=!zoom;$('stage').classList.toggle('zoom',zoom);$('zoom').setAttribute('aria-pressed',String(zoom));$('zoom').textContent=zoom?'Zoom -':'Zoom +';renderDiagram(true);});
+if(!document.fullscreenEnabled){$('fullscreen').disabled=true;$('fullscreen').title='Fullscreen is unavailable in this browser context.';}
+$('fullscreen').addEventListener('click',async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await $('workbench').requestFullscreen();$('status').textContent='';}catch(error){$('status').textContent=`Fullscreen is unavailable: ${error.message}`;}});
+document.addEventListener('fullscreenchange',()=>{$('fullscreen').textContent=document.fullscreenElement?'Exit fullscreen':'Fullscreen';});
+$('stage').addEventListener('keydown',e=>{if(e.target!==$('stage'))return;if(e.key===' '){e.preventDefault();$('play').click();}if(e.key==='ArrowRight'){e.preventDefault();go(index+1);}if(e.key==='ArrowLeft'){e.preventDefault();go(index-1);}});
+document.addEventListener('visibilitychange',()=>{last=0;});
+buildNav();renderModeBox();renderText();renderDiagram();
+</script>
+</body>
+</html>
