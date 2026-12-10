@@ -11,6 +11,7 @@ Each module is one self-contained HTML page. It has no external scripts, fonts o
 | [SCEP](scep/) | How a device requests and receives a certificate through Intune SCEP | [Live view](https://sudip8981.github.io/learn-intune-visually/scep/) |
 | [Autopilot](autopilot/) | The hybrid Microsoft Entra joined Autopilot flow, from OOBE to ready for work | [Live view](https://sudip8981.github.io/learn-intune-visually/autopilot/) |
 | [Windows Update](windows-update/) | Windows Update in Intune and Autopatch, from policy to patched device | [Live view](https://sudip8981.github.io/learn-intune-visually/windows-update/) |
+| [Endpoint Privilege Management](epm/) | Endpoint Privilege Management in Intune: policy deployment, validation and troubleshooting | [Live view](https://sudip8981.github.io/learn-intune-visually/epm/) |
 
 The landing page is at <https://sudip8981.github.io/learn-intune-visually/>.
 

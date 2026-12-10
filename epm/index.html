@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Intune Endpoint Privilege Management | Policy deployment, validation and troubleshooting</title>
+<style>
+:root{--bg:#f5f5f5;--panel:#fff;--line:#dedede;--ink:#242424;--muted:#616161;--blue:#0f6cbd;--purple:#6b4c9a;--green:#0b6a0b;--gold:#8a5100}
+*{box-sizing:border-box}body{margin:0;border-top:4px solid var(--blue);background:var(--bg);color:var(--ink);font:15px/1.6 "Segoe UI Variable","Segoe UI",system-ui,sans-serif}
+main{max-width:1540px;margin:auto;padding:30px 38px 55px}header{display:flex;justify-content:space-between;gap:25px;margin-bottom:22px}
+h1{font-size:clamp(28px,3vw,40px);font-weight:600;line-height:1.2;letter-spacing:-.025em;margin:10px 0 15px}h1 span{color:var(--blue)}h2,h3{font-weight:600}p{margin:0 0 12px}
+.eyebrow,.meta{font-size:12px;letter-spacing:.07em;text-transform:uppercase;font-weight:600;color:var(--blue)}.sub{max-width:940px;color:var(--muted)}
+.badge{display:inline-block;font-size:12px;border:1px solid var(--line);border-radius:4px;background:white;padding:3px 9px;margin:6px 5px 0 0}.stamp{font-size:12px;color:var(--muted);text-align:right;min-width:170px;padding-top:12px}.stamp strong{display:block;color:var(--blue);font-size:14px}
+.truths,.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:22px 0}.truth,.card{border:1px solid var(--line);border-radius:6px;padding:15px 18px;background:white;color:var(--muted)}.truth{border-left:3px solid var(--blue)}.truth strong,.card h3{display:block;color:var(--ink);font-size:16px;margin:0 0 6px}
+.workbench{background:white;border:1px solid #ccc;border-radius:8px;overflow:hidden;box-shadow:0 2px 8px #0000000a}.workbench:fullscreen{overflow:auto;background:var(--bg);padding:16px}
+.toolbar,.controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px 20px}.toolbar{justify-content:space-between;border-bottom:1px solid var(--line)}
+.tabs,.tools{display:flex;gap:6px;flex-wrap:wrap;align-items:center}button,input,select{font:inherit}button,select{background:white;border:1px solid #bdbdbd;border-bottom-color:#999;border-radius:4px;padding:8px 12px;color:var(--ink)}button{cursor:pointer}button:hover,select:hover{background:#f0f0f0}button:disabled{opacity:.5;cursor:default}button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
+button.primary{color:white;background:var(--blue);border-color:var(--blue);font-weight:600}.tabs button{border-color:transparent;font-weight:600}.tabs button[aria-pressed=true]{color:#0f548c;background:#eff6fc;box-shadow:inset 0 -3px var(--blue)}
+.modelabel{font-size:13px;font-weight:600;color:#0f548c}#mode{border-color:var(--blue);font-weight:600;color:#0f548c;background:#eff6fc}
+.modebox{padding:12px 20px;background:#f7f2fd;border-bottom:1px solid #d9c9ee;border-left:3px solid var(--purple);font-size:13px;color:#3d2a5e}.modebox strong{color:#3d2a5e}.modebox ul{margin:6px 0 0;padding-left:20px}.modebox li{margin:2px 0}
+.hint{font-size:12px;color:var(--muted);padding:9px 20px;margin:0}.stage{overflow:auto;max-height:840px;scrollbar-color:#bbb #fafafa}.stage svg{display:block;width:100%;min-width:1000px;height:auto}.stage.zoom svg{width:140%;min-width:1400px}
+svg text{font-family:"Segoe UI Variable","Segoe UI",system-ui,sans-serif}.zone{fill:#fafafa;stroke:#bbb;stroke-dasharray:6 6}.zone.cloud{fill:#f0f6fc;stroke:#8fbce1}.zone.svc{fill:#f7f2fd;stroke:#b9a1db}.zone.dev{fill:#f6fbf6;stroke:#8fc08f}.zone-label{fill:#424242;font-size:14px;font-weight:600;letter-spacing:.5px}
+.node rect{fill:white;stroke:#999;stroke-width:1.5;rx:7}.node.active rect{fill:#e5f1fb;stroke:var(--blue);stroke-width:3}.node.dim rect{stroke-dasharray:5 4;fill:#f8f8f8}.node.hl rect{stroke:var(--purple);stroke-width:3;fill:#f7f2fd}.node.hl.active rect{fill:#e9defa}.node .title{fill:#242424;font-size:18px;font-weight:600}.node .detail{fill:#616161;font-size:13px}.node .icon{fill:#0f6cbd;font-size:11px;font-weight:600;letter-spacing:.5px}.node.hl .icon{fill:#6b4c9a}.node .tag{fill:#6b4c9a;font-size:11px;font-weight:700;text-anchor:end}
+.edge{fill:none;stroke:#b0b0b0;stroke-width:1.6;marker-end:url(#arrow)}.active-edge{fill:none;stroke:var(--blue);stroke-width:4;marker-end:url(#active-arrow)}.active-edge.s{stroke:var(--purple);stroke-dasharray:8 6;marker-end:url(#s-arrow)}.active-edge.c{stroke:var(--green);marker-end:url(#c-arrow)}
+.packet circle{fill:var(--blue);stroke:white;stroke-width:3}.packet.s circle{fill:var(--purple)}.packet.c circle{fill:var(--green)}.packet text{fill:white;font-size:12px;font-weight:700;text-anchor:middle;dominant-baseline:central}
+.diagram-note{fill:#616161;font-size:13px}.ribbon{fill:#3d2a5e;font-size:14px;font-weight:600}.route-label{fill:#242424;font-size:13px;font-weight:600;paint-order:stroke;stroke:white;stroke-width:5px;stroke-linejoin:round}.life{stroke:#aaa;stroke-dasharray:4 7}.seq-label{font-size:14px;fill:#242424;paint-order:stroke;stroke:white;stroke-width:5px}.seq-row{fill:#fff}.seq-row.active{fill:#e5f1fb}.seq-row.ap{fill:#faf6fe}.seq-row.ap.active{fill:#e9defa}.seq-head{font-size:12px;font-weight:600;fill:#0f548c}.gate{cursor:pointer}.gate:focus-visible rect{stroke:#0f6cbd;stroke-width:4}
+.legend{border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:10px 20px;font-size:12px;color:var(--muted);display:flex;gap:18px;flex-wrap:wrap}.legend span{display:inline-flex;align-items:center;gap:7px}.swatch{width:28px;border-top:3px solid var(--blue)}.swatch.s{border-color:var(--purple);border-top-style:dashed}.swatch.c{border-color:var(--green)}
+.routing{padding:10px 20px;background:#eff6fc;border-left:3px solid var(--blue);color:#244b6b;font-size:13px}.controls label{font-size:13px}.controls select{max-width:100%}.check{display:inline-flex;align-items:center;gap:6px;font-size:13px}.check input{width:16px;height:16px;accent-color:var(--blue)}.spacer{flex:1}
+.seek-row{display:flex;gap:12px;align-items:center;padding:0 20px 10px}.seek-row label{font-size:12px;white-space:nowrap}#seek{width:100%;accent-color:var(--blue)}#position{font-size:12px;min-width:90px;text-align:right;font-variant-numeric:tabular-nums}
+.step-nav{display:flex;flex-wrap:wrap;gap:5px;padding:0 20px 17px}.step-nav button{padding:0;width:30px;height:30px;font-size:12px}.step-nav button.ap{border-color:var(--purple);color:#3d2a5e}.step-nav button[aria-current=step]{background:var(--blue);color:white;border-color:var(--blue)}
+.narration{display:grid;grid-template-columns:1.55fr 1fr;gap:25px;border-top:1px solid var(--line);background:#fafafa;padding:24px 26px;min-height:250px}.narration h2{font-size:25px;line-height:1.3;margin:5px 0 10px}.narration p{color:#424242}.payload{border:1px solid var(--line);border-left:3px solid var(--blue);border-radius:6px;background:white;padding:15px 18px}.payload strong{font-size:12px;text-transform:uppercase;letter-spacing:.05em}.payload p{margin:8px 0 0;font-size:14px}
+.pill{display:inline-block;font-size:11px;letter-spacing:.04em;font-weight:700;border-radius:10px;padding:1px 9px;margin-left:8px;background:#e9defa;color:#3d2a5e;text-transform:uppercase;vertical-align:middle}
+.card.warning{background:#fffaf5;border-color:#d6b090}.card.warning h3{color:var(--gold)}.card p{font-size:14px;margin:0}
+details{padding:16px 20px;border:1px solid var(--line);border-radius:8px;background:white;margin:14px 0}summary{cursor:pointer;font-weight:600}.table-scroll{overflow:auto}table{border-collapse:collapse;width:100%;font-size:13px;margin-top:14px}th,td{text-align:left;vertical-align:top;padding:11px 12px;border-bottom:1px solid var(--line)}th{background:#fafafa;font-weight:600}td{color:#424242}td:first-child{min-width:145px}code{background:#eff6fc;color:#0f548c;padding:2px 4px;border-radius:3px;overflow-wrap:anywhere}
+.callout{border-left:3px solid #8a5100;padding:12px 18px;background:#fffaf5;font-size:13px;margin-top:20px}.status{color:#b10e1c;font-size:13px;padding:0 20px}.status:empty{display:none}footer{font-size:12px;color:var(--muted);margin-top:24px}.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}
+@media(max-width:900px){main{padding:22px 16px 40px}.stamp{display:none}.narration{grid-template-columns:1fr;gap:12px}.cards{grid-template-columns:1fr}.toolbar,.controls{padding:12px}.hint,.modebox{padding:9px 12px}.truth{padding:12px;font-size:13px}.truth strong{font-size:14px}.spacer{display:none}#jump{max-width:270px}.table-scroll table{min-width:740px}}
+@media(max-width:520px){.truths{grid-template-columns:1fr}.truth strong{display:inline;margin-right:5px}.tabs button{padding:7px 9px;font-size:13px}.narration{padding:20px 16px}.narration h2{font-size:22px}.stage{max-height:490px}.tools{gap:7px}.controls{gap:8px}.seek-row{padding-left:12px;padding-right:12px}.step-nav{padding-left:12px;padding-right:12px}.routing{padding:10px 12px}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}@media print{main{padding:0}.toolbar,.controls,.seek-row,.step-nav{display:none}.stage{max-height:none;overflow:visible}.stage svg{min-width:0}.narration{display:block}.cards{display:block}.card{margin:10px 0}.workbench{break-inside:avoid}}
+</style>
+</head>
+<body>
+<main>
+<header><div><div class="eyebrow">Architecture in motion / Technical training</div><h1>Endpoint Privilege Management in Intune.<br><span>Deploy, validate and troubleshoot elevation.</span></h1><p class="sub">Follow one elevation from the admin's policy, through the Intune service and a cloud management service, to the endpoint's rule resolver and elevation broker, and back out as reports. Switch the elevation type to see how Automatic, User confirmed and Support approved change the flow.</p><span class="badge">System settings + elevation settings + elevation rules</span><span class="badge">Declared configuration delivery</span><span class="badge">Conceptual sequence, not a stopwatch</span></div><div class="stamp"><strong>13, 15 or 20 steps</strong>by elevation type / 3 synchronized views<br>Engineer training<br>Offline-ready / no dependencies</div></header>
+<section class="truths" aria-label="Three essential facts">
+<div class="truth"><strong>01 / Elevate the task, not the user.</strong>The user stays a standard user. Only the defined app or task gets temporary elevation, which keeps privilege to the minimum needed.</div>
+<div class="truth"><strong>02 / Declarative delivery.</strong>Policies reach Windows as declared configuration, a desired-state document Windows applies locally. Evidence and logs differ from classic CSP delivery, so identify the delivery path first.</div>
+<div class="truth"><strong>03 / Troubleshoot by layer.</strong>Map each symptom to a layer and gate. Do not read every log.</div>
+</section>
+<section class="workbench" id="workbench" aria-label="Interactive Endpoint Privilege Management trainer">
+<div class="toolbar"><div class="tabs" role="group" aria-label="Diagram view"><button data-view="architecture" aria-pressed="true">01 Architecture</button><button data-view="deployment" aria-pressed="false">02 Policy flow</button><button data-view="troubleshooting" aria-pressed="false">03 Troubleshooting</button></div><div class="tools"><label class="modelabel" for="mode">Elevation type</label><select id="mode"><option value="a">Automatic</option><option value="u">User confirmed</option><option value="s">Support approved</option></select><button id="zoom" aria-pressed="false">Zoom +</button><button id="fullscreen">Fullscreen</button></div></div>
+<div class="modebox" id="modebox" aria-live="polite"></div>
+<p class="hint" id="view-hint"></p>
+<div class="stage" id="stage" tabindex="0" aria-label="Scrollable diagram. Scroll horizontally on smaller screens."></div>
+<div class="legend"><span><i class="swatch"></i>Policy delivery and reporting path</span><span><i class="swatch s"></i>Support-approval path</span><span><i class="swatch c"></i>Elevation runtime path (on the device)</span><span>Numbers are teaching steps, not protocol fields or elapsed time.</span></div>
+<div class="routing" id="routing"></div>
+<div class="controls"><button id="play" class="primary" aria-label="Play animation">Play</button><button id="prev" aria-label="Previous step">Previous</button><button id="next" aria-label="Next step">Next</button><button id="replay">Replay</button><label for="speed">Speed</label><select id="speed"><option value=".5">0.5x</option><option value="1" selected>1x</option><option value="1.5">1.5x</option><option value="2">2x</option><option value="4">4x</option></select><label class="check"><input id="reduce" type="checkbox">Reduced motion</label><div class="spacer"></div><label class="sr-only" for="jump">Jump to step</label><select id="jump"></select></div>
+<div class="seek-row"><label for="seek">Seek</label><input id="seek" type="range" min="0" max="100" step="1" value="0"><output id="position" for="seek">1 / 13</output></div>
+<div class="step-nav" id="step-nav" role="group" aria-label="Choose a step"></div>
+<div id="status" class="status" role="status"></div>
+<div class="narration" aria-live="polite" aria-atomic="true"><div><div class="meta" id="step-meta"></div><h2 id="step-title"></h2><p id="step-text"></p><p id="step-route"></p></div><aside class="payload"><strong>Inside this exchange</strong><p id="step-payload"></p><strong id="check-label">Checkpoint</strong><p id="step-check"></p></aside></div>
+</section>
+<section class="cards" aria-label="Key distinctions">
+<article class="card"><h3>Standing admin vs elevated task.</h3><p>Traditional model: the user holds permanent local administrator rights. EPM model: the user stays standard and only a defined app or task is temporarily elevated. Benefits: less standing privilege, continued productivity, and visibility because admins can monitor and control elevation.</p></article>
+<article class="card"><h3>Prerequisites.</h3><p>A license (included in Microsoft 365 E5, or the EPM add-on), a supported join state for the device, and reachable service endpoints. If linked enrollment is unhealthy, policy delivery fails.</p></article>
+<article class="card warning"><h3>Which delivery path?</h3><p>Declared configuration is not classic CSP or OMA-DM delivery. Logs and evidence are different, so first identify which delivery path the workload uses before choosing where to look.</p></article>
+</section>
+<details open><summary>Three EPM policy types and what each one controls</summary><div class="table-scroll"><table><thead><tr><th>Policy</th><th>What it controls</th><th>Key settings</th><th>Notes</th></tr></thead><tbody>
+<tr><td>System settings policy</td><td>Lets standard users change selected system settings, for example network settings, without local admin.</td><td>Elevation type: Automatic or User confirmed. User confirmed can require a business justification, Windows authentication, or both.</td><td>User path: Company Portal, Help and support, System settings.</td></tr>
+<tr><td>Elevation settings policy</td><td>Turns EPM on and sets client-wide behavior.</td><td>Enable EPM; default elevation response for unmatched apps (deny, or require user confirmation); reporting options.</td><td>Disabling EPM deactivates the client at next sync. Components stay on the device for 7 days (documented grace period) before removal.</td></tr>
+<tr><td>Elevation rules policy</td><td>Which file may elevate, and under what conditions.</td><td>Elevation type (Automatic, User confirmed, Support approved); file identity; child process behavior: Allow all, Require rule, Deny all or Not configured; restricted arguments.</td><td>Create a rule from reporting or from a support-approved request. Review before deploying, especially automatic or wildcard rules.</td></tr>
+</tbody></table></div></details>
+<details open><summary>Writing a strong rule: file identity and restricted arguments</summary><div class="table-scroll"><table><thead><tr><th>Attribute</th><th>Strength</th><th>How to use it</th></tr></thead><tbody>
+<tr><td>File name</td><td>Weak alone</td><td>Anyone can rename a file. Combine it with a stronger attribute.</td></tr>
+<tr><td>File path</td><td>Stronger</td><td>Use a path that standard users cannot modify.</td></tr>
+<tr><td>File hash</td><td>Exact</td><td>Identifies one exact file. Any update to the file needs a new rule or hash. Collect it with PowerShell <code>Get-FileHash</code>.</td></tr>
+<tr><td>Certificate (signature source)</td><td>Publisher-level</td><td>Supports updated versions from the same publisher. Collect certificate and version details with file attribute tooling.</td></tr>
+<tr><td>Restricted arguments</td><td>Command-level</td><td>Allow a diagnostic command with a status switch while blocking a disruptive switch such as an unregister option.</td></tr>
+</tbody></table></div></details>
+<details open><summary>Conflicts and priority: which policy or rule wins</summary><div class="table-scroll"><table><thead><tr><th>Situation</th><th>Result</th></tr></thead><tbody>
+<tr><td>Two settings policies with conflicting values</td><td>Default client behavior applies until the conflict is resolved. If the Enable setting conflicts, EPM stays enabled.</td></tr>
+<tr><td>Several rules match the same app</td><td>1) User targeting beats device targeting. 2) A hash-based rule comes first. 3) Otherwise the more specific attributes win. 4) Then elevation type precedence: User confirmed, then Support approved, then Automatic.</td></tr>
+<tr><td>No rule matches</td><td>The default elevation response from the elevation settings policy applies when the user chooses Run with elevated access.</td></tr>
+</tbody></table></div></details>
+<details open><summary>Reports, requests and approval</summary><div class="table-scroll"><table><thead><tr><th>Item</th><th>Detail</th></tr></thead><tbody>
+<tr><td>Elevation reports</td><td>By application, publisher, user and denied. Available in the Intune admin center and through Microsoft Graph.</td></tr>
+<tr><td>Elevation requests</td><td>Support-approved requests can be reviewed and approved in the Intune admin center or through Microsoft Graph. An approval is valid for 24 hours.</td></tr>
+<tr><td>Approver permissions</td><td>The approver needs the proper role permissions: view and manage rights for elevation requests.</td></tr>
+<tr><td>Latency</td><td>Reporting can take up to 24 hours to populate.</td></tr>
+</tbody></table></div></details>
+<details open><summary>Troubleshooting gates in order: what to check and what healthy looks like</summary><div class="table-scroll"><table><thead><tr><th>Gate</th><th>Check</th><th>Healthy looks like</th></tr></thead><tbody>
+<tr><td>1. Linked enrollment</td><td>Device enrollment status and last error. Check tenant-level onboarding separately from device-level. Compare device management diagnostics enrollment events.</td><td>Status value 3 and last error 0 (4 = failed). Success event around 4023; failure event around 4022.</td></tr>
+<tr><td>Case A</td><td>Device enrolled with Enroll only in device management in Settings.</td><td>Unsupported for linked enrollment. Remove it and re-enroll through Autopilot or another supported method.</td></tr>
+<tr><td>Case B</td><td>A custom URI or OMA policy targets the linked-enrollment discovery path.</td><td>That breaks linked enrollment. Check for custom policies targeting the device-management client before any other troubleshooting.</td></tr>
+<tr><td>2. Declared configuration delivery</td><td>Registry policy entries, device management diagnostics operational events (document processing started, completed, error), and documents under the host OS folder in ProgramData. Settings ID equals the policy ID in Intune.</td><td>Document present and processed without error. Not assigned: check assignment and targeting. Assigned but not delivered: check check-in and the delivery path.</td></tr>
+<tr><td>3. Client install</td><td>EPM agent MSI under enterprise desktop app management with its product code; install events; Program Files folder; EPM agent service.</td><td>Folder exists and the EPM agent service is running with startup type Automatic.</td></tr>
+<tr><td>4. Rule and elevation evaluation</td><td>EPM tools PowerShell module, run as admin: view received policies, declared configuration and the effective rule match for a file. A readme sits in the EPM tools folder.</td><td>The expected rule is the effective match for the file.</td></tr>
+<tr><td>5. Reporting</td><td>Reporting enabled in the settings policy; device health monitoring scope includes privilege management; sensor log in the Intune Management Extension logs.</td><td>Sensor log shows upload. Wait up to 24 hours before concluding anything.</td></tr>
+</tbody></table></div></details>
+<details open><summary>Log map by layer: pick the log that matches the symptom</summary><div class="table-scroll"><table><thead><tr><th>Layer</th><th>Log</th><th>Tells you about</th></tr></thead><tbody>
+<tr><td>Entry and launch</td><td>Company Portal logs</td><td>How the user reached the elevation entry point.</td></tr>
+<tr><td>Startup, adapter, recovery</td><td>Elevate log</td><td>Client startup, adapter activity and recovery.</td></tr>
+<tr><td>Rule evaluation and elevation</td><td>Service and consent logs</td><td>Rule evaluation, elevation and justification.</td></tr>
+<tr><td>Policy adapter</td><td>Main EPM log</td><td>How the policy adapter handled received policy.</td></tr>
+<tr><td>Linked enrollment and declared configuration</td><td>Device management diagnostics event logs</td><td>Enrollment success or failure and document processing.</td></tr>
+<tr><td>Reporting upload</td><td>Sensor log</td><td>Whether elevation data was uploaded to Intune.</td></tr>
+</tbody></table></div></details>
+<details open><summary>Recent capabilities</summary><div class="table-scroll"><table><thead><tr><th>Capability</th><th>What it means</th></tr></thead><tbody>
+<tr><td>Network settings</td><td>Manage network settings for standard users without granting local admin.</td></tr>
+<tr><td>Support-approved elevation</td><td>Available for eligible users on shared Windows devices.</td></tr>
+<tr><td>Azure Virtual Desktop</td><td>Elevation policies are supported on single-session VMs.</td></tr>
+</tbody></table></div></details>
+<div class="callout"><strong>Timing is conceptual, not a stopwatch.</strong> Delivery, reporting and approval depend on check-in, connectivity and device state. Steps are logical; a moving packet is never proof of success or a promised delay.</div>
+<footer>Endpoint Privilege Management training / Open this HTML directly in a modern browser. All visuals and controls are local. Space toggles playback when the diagram area has focus; Left/Right moves between steps. Validate behavior and current portal wording in your own tenant.</footer>
+</main>
+<script>
+'use strict';
+/* lane: p policy delivery and reporting, s support-approval, c elevation runtime. m: modes a Automatic, u User confirmed, s Support approved */
+const steps=[
+{id:'b1',m:'aus',lane:'p',from:'admin',to:'intune',gate:1,phase:'Author',title:'Create EPM policies',text:{a:'In the Intune admin center you create the policies: system settings, elevation settings, and elevation rules. For this type, a rule is set to Automatic so a matching app elevates without a prompt.',u:'In the Intune admin center you create the policies: system settings, elevation settings, and elevation rules. For this type, a rule is set to User confirmed, optionally requiring a business justification, Windows authentication, or both.',s:'In the Intune admin center you create the policies: system settings, elevation settings, and elevation rules. For this type, a rule is set to Support approved, for eligible users on shared Windows devices.'},payload:'Policy settings and rules with assignments. Admin configuration, not device traffic.',check:'Review rules before deploying, especially automatic or wildcard rules. Strengthen identity with path, hash or certificate.'},
+{id:'b2',m:'aus',lane:'p',from:'intune',to:'cms',gate:1,phase:'Control plane',title:'Intune service stores the policies and hands them on',text:'The Intune service stores the settings and rules and passes assigned policy to a cloud management service, which handles delivery to the device.',payload:'Stored policy plus assignment targets (users or devices).',check:'Not assigned means not delivered. Confirm assignment and targeting first. Conflicting settings policies fall back to default client behavior.'},
+{id:'b3',m:'aus',lane:'p',from:'cms',to:'dcdoc',gate:1,phase:'Control plane',title:'Policy becomes declared configuration',text:'The cloud management service expresses the policy as Windows declared configuration: desired-state documents that Windows processes locally and can re-apply if the device drifts from them.',payload:'Desired-state document. The settings ID equals the policy ID in Intune.',check:'Declarative delivery is not classic CSP or OMA-DM delivery. Identify the delivery path before reading logs.'},
+{id:'b4',m:'aus',lane:'p',from:'dcdoc',to:'link',gate:0,phase:'Endpoint plane',title:'Linked enrollment carries it to the device',text:'On the device, linked enrollment is an extra management channel that receives the declared configuration. If it is unhealthy, policy delivery fails.',payload:'Declared configuration documents over the linked enrollment channel.',check:'Enrollment status 3 and last error 0 is healthy (4 = failed). Success event about 4023, failure about 4022. Check tenant onboarding separately from the device.'},
+{id:'b5',m:'aus',lane:'p',from:'link',to:'proc',gate:1,phase:'Endpoint plane',title:'Declared configuration processor applies the document',text:'The declared configuration processor on the device reads the document, applies the desired state and can re-apply it if the device drifts.',payload:'Documents stored under the host OS folder in ProgramData, plus registry policy entries.',check:'Look for document processing started, completed or error events in the device management diagnostics operational log.'},
+{id:'b6',m:'aus',lane:'p',from:'proc',to:'adapter',gate:2,phase:'Endpoint plane',title:'EPM adapter receives settings and rules',text:'The EPM adapter, part of the installed EPM client, takes the processed settings and rules. The agent MSI must be present and the EPM agent service running.',payload:'EPM settings and rules for this device and user.',check:'Program Files folder exists and the EPM agent service is running with startup type Automatic.'},
+{id:'b7',m:'aus',lane:'c',from:'adapter',to:'resolver',gate:3,phase:'Endpoint plane',title:'Rules are loaded into the rule resolver',text:'The adapter hands the rules to the rule resolver, which will match each launched app against them.',payload:'Rule set with identity (path, hash, certificate), arguments and child process behavior.',check:'Use the EPM tools PowerShell module as admin to view received policies and declared configuration.'},
+{id:'b8',m:'aus',lane:'c',from:'user',to:'resolver',gate:3,phase:'Runtime',title:{a:'A standard user starts a matching app',u:'The user chooses Run with elevated access',s:'The user chooses Run with elevated access'},text:{a:'A standard user starts an app or task. The EPM client checks it against the rules. No admin rights were granted to the user.',u:'The user selects Run with elevated access, reached for example through the shell or the Company Portal entry. The user stays a standard user.',s:'The user selects Run with elevated access for a file covered by a Support approved rule. No approval exists yet.'},payload:'The launched file and its context: path, hash, signer, arguments, user and device.',check:'Entry and launch problems point to the Company Portal logs.'},
+{id:'b9',m:'aus',lane:'c',from:'resolver',to:'broker',gate:3,phase:'Runtime',title:'Rule resolver matches the app to a rule',text:'The resolver picks the rule. For the same app: user targeting beats device targeting, a hash-based rule comes first, otherwise the more specific attributes win, then elevation type precedence: User confirmed, Support approved, Automatic. With no match, the default elevation response applies.',payload:'The effective rule, or the default elevation response (deny or require user confirmation).',check:'The EPM tools module shows the effective rule match for a file. Service and consent logs show the evaluation.'},
+{id:'a10',m:'a',lane:'c',from:'broker',to:'task',gate:3,phase:'Elevate',title:'Broker elevates the task automatically',text:'The rule says Automatic, so the elevation broker elevates only this task. There is no prompt for the user.',payload:'Elevated process for the matched file, with child process behavior from the rule.',check:'Child process behavior: Allow all, Require rule, Deny all or Not configured. Restricted arguments can still block a switch.'},
+{id:'u10',m:'u',lane:'c',from:'broker',to:'user',gate:3,phase:'Confirm',title:'Broker asks the user to confirm',text:'The rule says User confirmed. The broker prompts the user, asking for a business justification, Windows authentication, or both, as the policy requires.',payload:'Confirmation prompt and the policy-required justification or authentication.',check:'Service and consent logs show the justification and consent step.'},
+{id:'u11',m:'u',lane:'c',from:'user',to:'broker',gate:3,phase:'Confirm',title:'User provides justification or authenticates',text:'The user enters the justification and, if required, authenticates. The response returns to the broker.',payload:'Justification text and authentication result.',check:'A missing or failed authentication means no elevation. Check the consent log.'},
+{id:'u12',m:'u',lane:'c',from:'broker',to:'task',gate:3,phase:'Elevate',title:'Broker elevates the confirmed task',text:'With confirmation complete, the broker elevates the specific task, not the user.',payload:'Elevated process for the matched file.',check:'Only this task runs elevated. The user session stays standard.'},
+{id:'s10',m:'s',lane:'s',from:'broker',to:'user',gate:3,phase:'Request',title:'Broker offers a support request',text:'The rule says Support approved and no valid approval exists, so the file does not run elevated. The user is offered a way to request support approval.',payload:'Explanation of the requirement and an option to submit a request.',check:'Support-approved elevation is for eligible users on shared Windows devices.'},
+{id:'s11',m:'s',lane:'s',from:'broker',to:'intune',gate:3,phase:'Request',title:'Request submitted',text:'The user submits the request. It reaches the Intune service, where it appears as an elevation request for admins.',payload:'Elevation request: file, user, device and the user\'s reason.',check:'The request should appear in the admin center. Requests can also be read through Microsoft Graph.'},
+{id:'s12',m:'s',lane:'s',from:'admin',to:'rep',gate:3,phase:'Review',title:'Admin reviews in the admin center or Graph',text:'An approver reviews the request in the Intune admin center or through Microsoft Graph. The approver needs view and manage rights for elevation requests. They can also create a rule from the request, after reviewing it.',payload:'Request details and approval decision.',check:'Cannot see or approve requests? Check the approver role permissions first.'},
+{id:'s13',m:'s',lane:'s',from:'rep',to:'intune',gate:3,phase:'Approve',title:'Approval is recorded',text:'The approval is recorded in the Intune service. It is valid for 24 hours.',payload:'Approval for this file, user and device with a 24-hour validity.',check:'After 24 hours the approval lapses and a new request is needed.'},
+{id:'s14',m:'s',lane:'s',from:'intune',to:'broker',gate:3,phase:'Approve',title:'Approval reaches the device',text:'The approval is made available to the elevation broker on the device.',payload:'Approval state for the pending request.',check:'If nothing arrives, confirm the device is checking in and review the service and consent logs.'},
+{id:'s15',m:'s',lane:'s',from:'broker',to:'user',gate:3,phase:'Notify',title:'A toast appears on the device',text:'The broker shows a toast telling the user the request was approved.',payload:'Notification that the request is approved.',check:'The toast is the user\'s cue to re-run the app. Approval is valid for 24 hours.'},
+{id:'s16',m:'s',lane:'s',from:'user',to:'broker',gate:3,phase:'Re-run',title:'User re-runs the app elevated',text:'Within the 24-hour window the user runs the file again with elevated access. The broker finds the approval.',payload:'Second launch of the same file with elevated access.',check:'Re-run within 24 hours. Otherwise submit a new request.'},
+{id:'s17',m:'s',lane:'c',from:'broker',to:'task',gate:3,phase:'Elevate',title:'Broker elevates the approved task',text:'With a valid approval, the broker elevates only this task.',payload:'Elevated process for the approved file.',check:'Only this task runs elevated. The user stays a standard user.'},
+{id:'r1',m:'aus',lane:'p',from:'task',to:'erep',gate:4,phase:'Report',title:'Elevation is recorded by elevation reporting',text:'Each elevation, and each denial, is captured by elevation reporting on the device, along with the application, publisher and user.',payload:'Elevation events: application, publisher, user, outcome.',check:'Reporting must be enabled in the elevation settings policy.'},
+{id:'r2',m:'aus',lane:'p',from:'erep',to:'rep',gate:4,phase:'Report',title:'Reports flow back to Intune',text:'Elevation reports and requests are uploaded to Intune. They are available in the Intune admin center and through Microsoft Graph.',payload:'Elevation reports by application, publisher, user and denied.',check:'Device health monitoring scope must include privilege management. The sensor log in the Intune Management Extension logs shows the upload. Allow up to 24 hours.'},
+{id:'r3',m:'aus',lane:'p',from:'rep',to:'admin',gate:4,phase:'Operate',title:'Admin reviews and refines the rules',text:'The admin reads the reports, finds apps that need a rule or are wrongly denied, and creates rules from reporting. Review each rule before deploying it.',payload:'Rule suggestions from reports and support-approved requests.',check:'Wildcard and automatic rules deserve extra review. Prefer path, hash or certificate to name alone.'}
+];
+const gates=[
+{id:0,title:'Linked enrollment',detail:'No policy reaches the device',check:'Enrollment status should be 3 with last error 0 (4 = failed). Check tenant-level onboarding separately from the device. Device management diagnostics: enrollment success event about 4023, failure about 4022. Case A: device enrolled with Enroll only in device management is unsupported for linked enrollment; remove it and re-enroll through Autopilot or another supported method. Case B: a custom URI or OMA policy targeting the linked-enrollment discovery path breaks it; check for custom policies targeting the device-management client first.',step:'b4'},
+{id:1,title:'Declared configuration delivery',detail:'Document missing on device',check:'Check registry policy entries, device management diagnostics operational events (document processing started, completed, error), and documents under the host OS folder in ProgramData. The settings ID equals the policy ID in Intune. Not assigned: check assignment and targeting. Assigned but not delivered: check check-in and the delivery path.',step:'b3'},
+{id:2,title:'Client install',detail:'EPM agent missing or stopped',check:'EPM agent MSI present under enterprise desktop app management with its product code; check install events; the Program Files folder exists; the EPM agent service is running and set to Automatic.',step:'b6'},
+{id:3,title:'Rule and elevation evaluation',detail:'Wrong or no elevation',check:'Run the EPM tools PowerShell module as admin to view received policies, declared configuration and the effective rule match for a file. See the readme in the EPM tools folder. Service and consent logs show rule evaluation, elevation and justification.',step:'b9'},
+{id:4,title:'Reporting',detail:'Reports or requests missing',check:'Confirm reporting is enabled in the settings policy and that the device health monitoring scope includes privilege management. Check the sensor log in the Intune Management Extension logs. Wait up to 24 hours.',step:'r2'}
+];
+const modeInfo={
+a:{name:'Automatic',short:'AUTOMATIC',count:'13 steps',note:'A matching rule elevates the task with no prompt.',changes:['Step 10: the broker elevates the matched task immediately. No user interaction.','No request and approval loop, and no prompt.','Use for well-identified apps. Review automatic and wildcard rules before deploying.']},
+u:{name:'User confirmed',short:'USER CONFIRMED',count:'15 steps (2 extra steps in purple)',note:'The user confirms before the task is elevated.',changes:['Steps 10-11 are new: the broker prompts, and the user gives a business justification, Windows authentication, or both.','Step 12: the broker elevates only after confirmation.','Justification and consent appear in the service and consent logs.']},
+s:{name:'Support approved',short:'SUPPORT APPROVED',count:'20 steps (7 extra steps in purple)',note:'Elevation requires approval from support or an admin.',changes:['Steps 10-14: the request is submitted, an admin reviews it in the Intune admin center or Graph, and the approval reaches the device.','Steps 15-16: a toast appears and the user re-runs the app elevated.','An approval is valid for 24 hours. The approver needs view and manage rights for elevation requests.']}
+};
+const $=id=>document.getElementById(id);
+let mode='a',index=0,phase=0,playing=false,view='architecture',last=0,zoom=false,raf=0;
+const duration=6500;
+const motionPreference=matchMedia('(prefers-reduced-motion: reduce)');
+$('reduce').checked=motionPreference.matches;
+const V=(x)=>(x&&typeof x==='object')?x[mode]:x;
+const active=()=>steps.filter(s=>s.m.includes(mode));
+const cur=()=>active()[index];
+const modeOnly=s=>s.m!=='aus';
+const defs=`<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#b0b0b0"/></marker><marker id="active-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#0f6cbd"/></marker><marker id="s-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#6b4c9a"/></marker><marker id="c-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#0b6a0b"/></marker></defs>`;
+const nodes={
+admin:{x:40,y:70,title:'IT admin',detail:'Intune admin center',icon:'ADMIN',short:'Admin'},
+intune:{x:345,y:70,title:'Intune service',detail:'Policies / rules / requests',icon:'CONTROL PLANE',short:'Intune'},
+cms:{x:812,y:70,title:'Cloud management service',detail:'Delivers declared configuration',icon:'CONTROL PLANE',short:'Cloud mgmt'},
+dcdoc:{x:812,y:185,title:'Declared configuration',detail:'Desired-state documents',icon:'DESIRED STATE',short:'Decl. config'},
+link:{x:40,y:470,title:'Linked enrollment',detail:'Extra management channel',icon:'DEVICE',short:'Linked enr.'},
+proc:{x:345,y:470,title:'Declared config processor',detail:'Applies / re-applies state',icon:'DEVICE',short:'Processor'},
+adapter:{x:650,y:470,title:'EPM adapter',detail:'Loads settings + rules',icon:'DEVICE',short:'Adapter'},
+resolver:{x:955,y:470,title:'Rule resolver',detail:'Matches app to rules',icon:'DEVICE',short:'Resolver'},
+user:{x:955,y:615,title:'Standard user',detail:'Runs app / confirms / re-runs',icon:'DEVICE',short:'User'},
+broker:{x:650,y:615,title:'Elevation broker',detail:'',icon:'DEVICE',short:'Broker'},
+task:{x:345,y:615,title:'Elevated task',detail:'Only this app or task',icon:'DEVICE',short:'Task'},
+erep:{x:40,y:615,title:'Elevation reporting',detail:'Events back to Intune',icon:'DEVICE',short:'Reporting'},
+rep:{x:40,y:185,title:'Reports and requests',detail:'Admin center + Graph',icon:'REPORTING',short:'Reports'}
+};
+const NW=265,NH=84;
+const routes={
+'admin-intune':'M305 112 L345 112','intune-cms':'M610 112 L812 112','cms-dcdoc':'M944 154 L944 185','dcdoc-link':'M860 269 L860 330 L172 330 L172 470',
+'link-proc':'M305 512 L345 512','proc-adapter':'M610 512 L650 512','adapter-resolver':'M915 512 L955 512','user-resolver':'M1087 615 L1087 554','resolver-broker':'M1000 554 L900 615',
+'user-broker':'M955 640 L915 640','broker-user':'M915 676 L955 676','broker-task':'M650 657 L610 657','task-erep':'M345 657 L305 657','erep-rep':'M40 657 L16 657 L16 227 L40 227',
+'rep-admin':'M172 185 L172 154','admin-rep':'M172 154 L172 185','rep-intune':'M305 227 L477 227 L477 154','intune-broker':'M610 140 L630 140 L630 590 L700 590 L700 615','broker-intune':'M740 615 L740 598 L618 598 L618 154 L610 154'
+};
+function nodeMarkup(id){const n=nodes[id],s=cur();let cls='',detail=n.detail,tag='';
+if(id==='broker'){cls=' hl';detail={a:'Elevates automatically',u:'Elevates after confirmation',s:'Elevates after approval'}[mode];tag=`<text class="tag" x="${NW-12}" y="22">${modeInfo[mode].short}</text>`;}
+if(id==='rep'&&mode==='s'){cls=' hl';detail='Admin center + Graph + requests';tag=`<text class="tag" x="${NW-12}" y="22">REQUESTS IN USE</text>`;}
+const act=[V(s.from),V(s.to)].includes(id)?' active':'';
+return `<g class="node${cls}${act}" transform="translate(${n.x} ${n.y})"><rect width="${NW}" height="${NH}"/><text class="icon" x="14" y="22">${n.icon}</text>${tag}<text class="title" x="14" y="48">${n.title}</text><text class="detail" x="14" y="70">${detail}</text></g>`;}
+function packetMarkup(){const l=cur().lane;return `<g class="packet ${l}" id="packet" aria-hidden="true"><circle r="16"/><text>${index+1}</text></g>`;}
+function activeRoute(s){return routes[V(s.from)+'-'+V(s.to)];}
+function architecture(){
+const s=cur(),d=activeRoute(s);
+return `<svg viewBox="0 0 1280 780" role="img" aria-labelledby="diagram-title diagram-desc">${defs}<title id="diagram-title">Endpoint Privilege Management architecture, step ${index+1}</title><desc id="diagram-desc">Admin, Intune service, cloud management service and declared configuration in the control plane, and linked enrollment, declared configuration processor, EPM adapter, rule resolver, elevation broker and elevation reporting on the device. Elevation type: ${modeInfo[mode].name}. The active arrow is ${nodes[V(s.from)].title} to ${nodes[V(s.to)].title}.</desc>
+<text class="ribbon" x="24" y="26">ELEVATION TYPE: ${modeInfo[mode].name}. ${modeInfo[mode].note}</text>
+<rect class="zone cloud" x="25" y="42" width="600" height="258" rx="8"/><text class="zone-label" x="40" y="290">INTUNE SERVICE AND ADMIN CENTER</text>
+<rect class="zone svc" x="635" y="42" width="620" height="258" rx="8"/><text class="zone-label" x="650" y="290">CLOUD MANAGEMENT SERVICE (DECLARED CONFIGURATION DELIVERY)</text>
+<rect class="zone dev" x="25" y="425" width="1230" height="300" rx="8"/><text class="zone-label" x="40" y="716">WINDOWS DEVICE (standard user, linked enrollment, EPM client)</text>
+${Object.keys(routes).map(k=>`<path class="edge" d="${routes[k]}"/>`).join('')}
+<path class="active-edge ${s.lane}" id="active-path" d="${d}"/>
+${Object.keys(nodes).map(nodeMarkup).join('')}
+<text class="route-label" x="260" y="322">Declared configuration over linked enrollment</text><text class="route-label" x="1010" y="592">Elevation runtime path</text><text class="diagram-note" x="30" y="762">Purple dashed = support-approval path. Boundaries show responsibility, not hosting topology.</text>
+${packetMarkup()}</svg>`;
+}
+function deployment(){
+const keys=Object.keys(nodes),gap=95,lane=k=>60+keys.indexOf(k)*gap,list=active(),rowH=66,top=62;
+const H=top+list.length*rowH+60;
+return `<svg viewBox="0 0 1280 ${H}" role="img" aria-labelledby="diagram-title diagram-desc">${defs}<title id="diagram-title">EPM policy flow, ${list.length} steps, elevation type ${modeInfo[mode].name}</title><desc id="diagram-desc">A logical sequence from policy authoring to reporting. Steps specific to the chosen elevation type are labelled. Not a strict protocol trace.</desc>
+${keys.map(k=>`<text class="seq-head" x="${lane(k)}" y="28" text-anchor="middle">${nodes[k].short}</text><line class="life" x1="${lane(k)}" x2="${lane(k)}" y1="40" y2="${H-40}"/>`).join('')}
+${list.map((s,i)=>{const y=top+i*rowH+28,a=lane(V(s.from)),b=lane(V(s.to)),on=i===index;return `<g><rect class="seq-row${modeOnly(s)?' ap':''}${on?' active':''}" x="15" y="${y-26}" width="1250" height="${rowH-4}" rx="5"/><text class="seq-label" x="26" y="${y-6}">${i+1}. ${V(s.title)}${modeOnly(s)?' ['+modeInfo[mode].name+' only]':''}</text><path class="${on?'active-edge '+s.lane:'edge'}" ${on?'id="active-path"':''} d="M${a} ${y+14} L${b} ${y+14}"/></g>`;}).join('')}
+<text class="diagram-note" x="26" y="${H-14}">Lines are logical exchanges. Purple rows exist only for the selected elevation type. Delivery, approval and reporting timing is asynchronous.</text>${packetMarkup()}</svg>`;
+}
+function wrap(t,n){const L=[''];t.split(' ').forEach(w=>{const c=L[L.length-1];if(c&&(c+' '+w).length>n)L.push(w);else L[L.length-1]=c?c+' '+w:w;});return L;}
+function troubleshooting(){
+const s=cur(),g=s.gate;
+return `<svg viewBox="0 0 1280 560" role="img" aria-labelledby="diagram-title diagram-desc">${defs}<title id="diagram-title">Troubleshooting gates in order</title><desc id="diagram-desc">${gates.length} ordered diagnostic gates. Select a gate to jump to its step.</desc><text class="zone-label" x="40" y="42">WORK THE GATES IN ORDER, AND MAP EACH SYMPTOM TO A LAYER</text><text class="ribbon" x="760" y="42">Elevation type: ${modeInfo[mode].name}</text>
+${gates.map((it,i)=>{const x=40+(i%4)*300,y=70+Math.floor(i/4)*200,on=it.id===g,L=wrap(it.title,22);return `<g class="node gate${on?' active':''}" data-gate="${it.id}" role="button" tabindex="0" aria-label="Gate ${i+1}: ${it.title}: ${it.detail}" transform="translate(${x} ${y})"><rect width="280" height="160"/><text class="icon" x="16" y="28">GATE ${i+1}</text><text class="title" x="16" y="64">${L[0]}</text><text class="title" x="16" y="88">${L[1]||''}</text><text class="detail" x="16" y="118">${it.detail}</text><text class="detail" x="16" y="142">Select to inspect the step</text></g>`;}).join('')}
+<path class="active-edge ${s.lane}" id="active-path" d="M60 505 L1220 505"/>${packetMarkup()}<text class="diagram-note" x="40" y="545">Log map: Company Portal = entry; elevate log = startup and adapter; service and consent = evaluation; sensor log = reporting upload.</text></svg>`;
+}
+function renderDiagram(scroll=false){
+const old=$('stage').scrollTop;
+$('stage').innerHTML=view==='architecture'?architecture():view==='deployment'?deployment():troubleshooting();
+$('stage').scrollTop=old;
+if(view==='deployment'&&scroll){const svg=$('stage').querySelector('svg'),vb=svg.viewBox.baseVal,scale=svg.getBoundingClientRect().width/vb.width;$('stage').scrollTop=Math.max(0,(62+index*66)*scale-$('stage').clientHeight*.45);}
+if(view==='troubleshooting')$('stage').querySelectorAll('[data-gate]').forEach(el=>{const act=()=>{const g=gates[Number(el.dataset.gate)];go(active().findIndex(s=>s.id===g.step));};
+el.addEventListener('click',act);el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();act();}});});
+updatePacket();
+}
+function updatePacket(){const path=$('active-path'),packet=$('packet');if(!path||!packet)return;const t=$('reduce').checked?.5:phase;const p=path.getPointAtLength(path.getTotalLength()*Math.min(.97,Math.max(.03,t)));packet.setAttribute('transform',`translate(${p.x} ${p.y})`);}
+function renderModeBox(){const m=modeInfo[mode];$('modebox').innerHTML=`<strong>Elevation type: ${m.name}</strong> / ${m.count}. ${m.note}<ul>${m.changes.map(c=>`<li>${c}</li>`).join('')}</ul>`;}
+function renderText(){
+const list=active(),s=cur(),g=gates[s.gate];
+$('step-meta').innerHTML=`Step ${index+1} / ${list.length} - ${V(s.phase)}${modeOnly(s)?`<span class="pill">${modeInfo[mode].name} only</span>`:''}`;
+$('step-title').textContent=V(s.title);$('step-text').textContent=V(s.text);
+$('step-route').textContent=`Logical direction: ${nodes[V(s.from)].title} -> ${nodes[V(s.to)].title} (${s.lane==='p'?'policy delivery and reporting path':s.lane==='s'?'support-approval path':'elevation runtime path'}).`;
+$('step-payload').textContent=V(s.payload);
+$('check-label').textContent=view==='troubleshooting'?`Gate ${s.gate+1}: ${g.title}`:'Checkpoint';
+$('step-check').textContent=view==='troubleshooting'?g.check:V(s.check);
+$('jump').value=String(index);$('prev').disabled=index===0;$('next').disabled=index===list.length-1;
+$('step-nav').querySelectorAll('button').forEach((el,i)=>{if(i===index)el.setAttribute('aria-current','step');else el.removeAttribute('aria-current');});
+$('view-hint').textContent=view==='architecture'?'Boundaries show responsibility, not hosting topology. Switch the elevation type to see the broker and the extra steps change.':view==='deployment'?'Scroll to inspect the sequence. Purple rows exist only for the selected elevation type. Lines are logical exchanges.':'Select a gate to jump to its step. Work the gates in order.';
+$('routing').textContent=mode==='a'?'Automatic: a matching rule elevates the task immediately. The user stays standard; only the task is elevated.':mode==='u'?'User confirmed: the user confirms with a business justification, Windows authentication, or both before the task is elevated.':'Support approved: the user submits a request, an admin approves it in the admin center or Graph, a toast appears on the device, and the user re-runs the app elevated. Approval is valid for 24 hours.';
+updatePosition();
+}
+function updatePosition(){const n=active().length,v=Math.min(n*100-1,Math.floor(index*100+phase*100));$('seek').value=String(v);$('seek').setAttribute('aria-valuetext',`Step ${index+1} of ${n}: ${V(cur().title)}`);$('position').textContent=`${index+1} / ${n}`;}
+function buildNav(){const list=active();$('seek').max=String(list.length*100-1);
+$('jump').innerHTML=list.map((s,i)=>`<option value="${i}">${String(i+1).padStart(2,'0')} / ${V(s.title)}</option>`).join('');
+$('step-nav').innerHTML=list.map((s,i)=>`<button class="${modeOnly(s)?'ap':''}" title="${V(s.title)}" aria-label="Step ${i+1}: ${V(s.title)}" data-step="${i}">${i+1}</button>`).join('');}
+function go(i,p=0){index=Math.max(0,Math.min(active().length-1,i));phase=p;last=0;renderText();renderDiagram(true);}
+function setPlaying(v){playing=v;$('play').textContent=v?'Pause':'Play';$('play').setAttribute('aria-label',v?'Pause animation':'Play animation');last=0;cancelAnimationFrame(raf);if(v)raf=requestAnimationFrame(tick);}
+function tick(now){if(!playing)return;if(!last)last=now;phase+=(now-last)*Number($('speed').value)/duration;last=now;
+if(phase>=1){if(index===active().length-1){phase=.99;setPlaying(false);updatePosition();updatePacket();return;}phase-=1;index++;renderText();renderDiagram(true);}
+updatePosition();if(!$('reduce').checked)updatePacket();raf=requestAnimationFrame(tick);}
+function setMode(m){const curId=cur().id;const pos=steps.findIndex(s=>s.id===curId);mode=m;buildNav();const list=active();let k=list.findIndex(s=>s.id===curId);if(k<0){k=list.findIndex(s=>steps.indexOf(s)>pos);if(k<0)k=list.length-1;}index=k;phase=0;last=0;renderModeBox();renderText();renderDiagram(true);}
+$('mode').addEventListener('change',()=>setMode($('mode').value));
+$('step-nav').addEventListener('click',e=>{const b=e.target.closest('button[data-step]');if(b)go(Number(b.dataset.step));});
+$('play').addEventListener('click',()=>{if(!playing&&index===active().length-1&&phase>=.99)go(0);setPlaying(!playing);});
+$('prev').addEventListener('click',()=>go(index-1));$('next').addEventListener('click',()=>go(index+1));
+$('replay').addEventListener('click',()=>{go(0);setPlaying(true);});
+$('jump').addEventListener('change',()=>go(Number($('jump').value)));
+$('seek').addEventListener('input',()=>{const v=Number($('seek').value);go(Math.floor(v/100),(v%100)/100);});
+$('reduce').addEventListener('change',updatePacket);
+motionPreference.addEventListener('change',e=>{$('reduce').checked=e.matches;updatePacket();});
+$('speed').addEventListener('change',()=>{last=0;});
+document.querySelectorAll('[data-view]').forEach(el=>el.addEventListener('click',()=>{view=el.dataset.view;document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',String(b===el)));$('stage').scrollTop=0;renderText();renderDiagram(true);}));
+$('zoom').addEventListener('click',()=>{zoom=!zoom;$('stage').classList.toggle('zoom',zoom);$('zoom').setAttribute('aria-pressed',String(zoom));$('zoom').textContent=zoom?'Zoom -':'Zoom +';renderDiagram(true);});
+if(!document.fullscreenEnabled){$('fullscreen').disabled=true;$('fullscreen').title='Fullscreen is unavailable in this browser context.';}
+$('fullscreen').addEventListener('click',async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await $('workbench').requestFullscreen();$('status').textContent='';}catch(error){$('status').textContent=`Fullscreen is unavailable: ${error.message}`;}});
+document.addEventListener('fullscreenchange',()=>{$('fullscreen').textContent=document.fullscreenElement?'Exit fullscreen':'Fullscreen';});
+$('stage').addEventListener('keydown',e=>{if(e.target!==$('stage'))return;if(e.key===' '){e.preventDefault();$('play').click();}if(e.key==='ArrowRight'){e.preventDefault();go(index+1);}if(e.key==='ArrowLeft'){e.preventDefault();go(index-1);}});
+document.addEventListener('visibilitychange',()=>{last=0;});
+buildNav();renderModeBox();renderText();renderDiagram();
+</script>
+</body>
+</html>
