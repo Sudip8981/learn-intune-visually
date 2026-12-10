@@ -1,0 +1,469 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Intune SCEP | From request to certificate</title>
+<style>
+:root{--bg:#f5f5f5;--panel:#fff;--panel2:#fafafa;--border:#e0e0e0;--ink:#242424;--muted:#616161;--blue:#0f6cbd;--active:#0f6cbd;--gold:#8a5100;--red:#b10e1c;--radius:8px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 "Segoe UI Variable","Segoe UI",system-ui,sans-serif;border-top:4px solid var(--blue)}
+button,select,input{font:inherit}
+button,select{color:var(--ink);background:var(--panel);border:1px solid #bdbdbd;border-bottom-color:#9e9e9e;border-radius:4px;padding:8px 13px}
+button{cursor:pointer}
+button:hover,select:hover{background:#f0f0f0}
+button:active{background:#e5e5e5}
+button:disabled{color:#757575;background:#f5f5f5;border-color:#d1d1d1;cursor:default}
+button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
+a{color:#0f6cbd;text-underline-offset:3px}a:hover{color:#0c3b5e}
+button.primary{background:var(--blue);color:#fff;border-color:var(--blue);font-weight:600}
+button.primary:hover{background:#115ea3;border-color:#115ea3}
+#play::before{content:"";display:inline-block;width:11px;height:12px;margin-right:8px;vertical-align:-1px;background:currentColor;clip-path:polygon(0 0,100% 50%,0 100%)}
+#play[aria-label="Pause animation"]::before{clip-path:polygon(0 0,35% 0,35% 100%,0 100%,0 0,65% 0,100% 0,100% 100%,65% 100%,65% 0)}
+.wrap{max-width:1540px;margin:auto;padding:32px 38px 60px}
+.eyebrow{font-size:12px;letter-spacing:.08em;text-transform:uppercase;font-weight:600;color:var(--blue)}
+header{display:flex;justify-content:space-between;gap:32px;align-items:flex-start;margin-bottom:24px}
+h1{font-size:clamp(28px,3vw,40px);line-height:1.2;letter-spacing:-.025em;font-weight:600;margin:10px 0 14px}
+h1 span{color:var(--blue)}.sub{max-width:900px;color:var(--muted);margin:0}
+.badge{display:inline-block;padding:3px 9px;border:1px solid var(--border);background:#fff;border-radius:4px;color:#424242;font-size:12px;margin:12px 6px 0 0}
+.stamp{min-width:170px;text-align:right;font-size:12px;color:var(--muted);padding-top:12px}
+.stamp strong{display:block;color:var(--blue);font-size:14px;font-weight:600}
+.truths{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:22px 0}
+.truth{padding:14px 18px;border:1px solid var(--border);border-left:3px solid var(--blue);background:#fff;border-radius:6px;color:var(--muted);box-shadow:0 1px 2px #00000008}
+.truth strong{display:block;color:var(--ink);font-size:16px;font-weight:600}.truth b{color:#107c10}
+.workbench{border:1px solid #d1d1d1;border-radius:var(--radius);background:var(--panel);overflow:hidden;box-shadow:0 2px 8px #0000000a}
+.workbench:fullscreen{overflow:auto;background:var(--bg);padding:16px}
+.toolbar{display:flex;align-items:center;justify-content:space-between;gap:15px;flex-wrap:wrap;padding:12px 20px;border-bottom:1px solid var(--border);background:#fff}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}.tabs button{position:relative;background:transparent;border-color:transparent;color:#424242;font-weight:600}
+.tabs button:hover{background:#f5f5f5}
+.tabs button[aria-pressed=true]{background:#eff6fc;color:#0f548c}
+.tabs button[aria-pressed=true]::after{content:"";position:absolute;bottom:0;left:12px;right:12px;height:3px;background:var(--blue);border-radius:3px}
+.tools{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.check{display:inline-flex;align-items:center;gap:7px;color:#424242;font-size:13px}
+.check input{accent-color:var(--blue);width:16px;height:16px}
+.hint{margin:0;padding:10px 22px 0;color:var(--muted);font-size:12px}
+.stage{overflow:auto;max-height:740px;scrollbar-color:#bdbdbd #f5f5f5;background:#fff}
+.stage.sequence{height:650px}.stage svg{display:block;width:100%;min-width:850px;height:auto}
+.stage.zoom svg{width:135%;min-width:1150px}.stage text{font-family:"Segoe UI Variable","Segoe UI",system-ui,sans-serif}
+.zone{fill:#fafafa;stroke:#bdbdbd;stroke-dasharray:6 6;stroke-width:1.5}
+.zone.cloud{fill:#f0f6fc;stroke:#8fbce1}.zone.onprem{fill:#f5f7fa;stroke:#aebdcb}
+.zone-label{fill:#424242;font-size:16px;font-weight:600;letter-spacing:.5px}
+.host-box{fill:#edf2f7;stroke:#afc0d0;stroke-width:1.3}.host-label{fill:#4b6176;font-size:13px;font-weight:600}
+.node>rect{fill:#fff;stroke:#a3a3a3;stroke-width:1.5;rx:6}
+.node text.title{fill:#242424;font-size:20px;font-weight:600}.node text.detail{fill:#616161;font-size:15px}
+.node .icon{fill:#0f548c;font-size:13px;font-weight:600;letter-spacing:.25px}
+.node .node-icon{color:#0f6cbd;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.node.optional>rect{stroke-dasharray:5 5;fill:#fafafa}.node.dim{opacity:1}.node.dim .icon{fill:#616161}.node.dim .node-icon{color:#616161}
+.node.active>rect{fill:#e5f1fb;stroke:var(--active);stroke-width:3}.node.active text.title{fill:#0c3b5e}
+.edge{fill:none;stroke:#707070;stroke-width:2;marker-end:url(#arrow)}
+.edge.control{stroke:#0f6cbd;stroke-dasharray:7 5}.edge.local{stroke:#8a6116;stroke-dasharray:3 5}.edge.life{stroke:#6b4c9a;stroke-dasharray:8 5}
+.edge.optional{stroke-dasharray:4 6;opacity:.7}.edge.selected{stroke:var(--active);stroke-width:4;opacity:1;marker-end:url(#active-arrow)}
+.edge-label{fill:#424242;font-size:14px;paint-order:stroke;stroke:#fafafa;stroke-width:5px;stroke-linejoin:round}
+.diagram-note{fill:#424242;font-size:15px}.diagram-note.key{fill:var(--gold);font-weight:600}
+.packet circle{fill:var(--active);stroke:#fff;stroke-width:3}.packet text{fill:#fff;font-size:13px;font-weight:700;text-anchor:middle;dominant-baseline:central}
+.sequence-title{fill:#242424;font-size:17px;font-weight:600}.lifeline{stroke:#949494;stroke-width:1.4;stroke-dasharray:4 7}
+.seq-row{fill:#fff;stroke:none;rx:6}.seq-row.active{fill:#e5f1fb}
+.seq-label{fill:#242424;font-size:16px;paint-order:stroke;stroke:#fff;stroke-width:5px;stroke-linejoin:round}.seq-note{fill:#616161;font-size:13px}
+.legend{display:flex;gap:18px;flex-wrap:wrap;padding:11px 22px 15px;color:var(--muted);font-size:12px;border-bottom:1px solid var(--border)}
+.legend span{display:inline-flex;align-items:center;gap:7px}.swatch{display:inline-block;width:25px;border-top:2px solid #707070}
+.swatch.control{border-color:var(--blue);border-top-style:dashed}.swatch.local{border-color:#8a6116;border-top-style:dotted}.swatch.active{border-color:var(--active);border-top-width:4px}
+.controls{display:flex;gap:9px;align-items:center;flex-wrap:wrap;padding:16px 22px 10px}.controls label{color:#424242;font-size:13px}
+.controls .spacer{flex:1}.controls select{padding:8px;max-width:100%}
+.progress{height:3px;background:#e0e0e0;margin:0 22px}.progress div{height:100%;background:var(--active);width:0}
+.step-nav{padding:13px 22px 18px;display:flex;gap:6px;flex-wrap:wrap}
+.step-nav button{padding:0;width:30px;height:30px;border-radius:4px;font-size:12px;line-height:28px}
+.step-nav button[aria-current=step]{background:var(--active);color:#fff;border-color:var(--active);font-weight:600}
+.narration{display:grid;grid-template-columns:1.5fr 1fr;gap:26px;padding:24px 26px;background:#fafafa;border-top:1px solid var(--border);min-height:238px}
+.step-meta{font-size:12px;letter-spacing:.05em;text-transform:uppercase;color:var(--blue);font-weight:600}
+.narration h2{margin:5px 0 10px;font-size:25px;line-height:1.25;font-weight:600}.narration p{color:#424242;margin:0 0 12px}
+.payload{border:1px solid var(--border);border-left:3px solid var(--blue);border-radius:6px;padding:15px 18px;background:#fff}
+.payload strong{font-size:12px;letter-spacing:.05em;text-transform:uppercase;color:#424242}
+.payload p{font-size:14px;margin:7px 0 10px}
+.routing-note{padding:12px 22px;color:#244b6b;background:#eff6fc;border-left:3px solid var(--blue);font-size:13px}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:25px 0}
+.card{background:#fff;border:1px solid var(--border);border-radius:8px;padding:18px 20px;box-shadow:0 1px 2px #00000008}
+.card h3{margin:0 0 8px;font-size:16px;font-weight:600}.card p{margin:0;color:var(--muted);font-size:14px}
+.card.warning{border-color:#d6b090;background:#fffaf5}.card.warning h3{color:#8a5100}
+details{border:1px solid var(--border);border-radius:8px;background:#fff;margin:14px 0;padding:16px 20px}
+summary{cursor:pointer;font-weight:600}details p,details li{color:var(--muted);font-size:14px}
+table{width:100%;border-collapse:collapse;font-size:13px;margin:16px 0}th,td{text-align:left;padding:10px 12px;vertical-align:top;border-bottom:1px solid var(--border)}
+th{color:#424242;background:#fafafa;font-weight:600}td{color:#424242}
+code{color:#0f548c;background:#eff6fc;padding:2px 4px;border-radius:3px}.table-scroll{overflow:auto}
+#storyboard td:first-child{white-space:nowrap;color:var(--blue)}
+footer{margin-top:30px;color:var(--muted);font-size:12px}.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+@media(max-width:900px){.wrap{padding:22px 16px 40px}.stamp{display:none}.truths{gap:8px}.truth{padding:11px;font-size:12px}.truth strong{font-size:14px}.narration{grid-template-columns:1fr;gap:14px}.cards{grid-template-columns:1fr}.toolbar{padding:12px}.controls{padding:14px 12px 10px}.hint{padding-left:12px}.step-nav{padding-left:12px}.controls .spacer{display:none}.controls select#jump{max-width:260px}}
+@media(max-width:520px){.truths{grid-template-columns:1fr}.truth strong{display:inline;margin-right:8px}.tabs button{padding:7px 10px}.narration{padding:20px 16px}.narration h2{font-size:22px}.tools{gap:8px}.stage{max-height:580px}.stage.sequence{height:580px}header{margin-bottom:16px}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}body.reduced *{scroll-behavior:auto!important}
+@media print{body{background:white;color:#101722}.wrap{max-width:none;padding:0}.workbench,.card,details{break-inside:avoid}.tools,.controls,.step-nav,.progress{display:none}.stage{max-height:none;overflow:visible}.stage svg{min-width:0}.narration{display:block}.cards{display:block}.card{margin-bottom:10px}details:not([open])>*:not(summary){display:block}a{color:#07599a}}
+</style>
+</head>
+<body>
+<main class="wrap">
+<header>
+ <div><div class="eyebrow">Architecture in motion / Technical training</div>
+ <h1>Intune SCEP.<br><span>From request to certificate.</span></h1>
+ <p class="sub">A guided, end-to-end view of Microsoft Intune + on-premises AD CS, NDES and the Certificate Connector. Follow the key, the request, and the authority that signs it.</p>
+ <span class="badge">AD CS enterprise CA</span><span class="badge">SCEP, not PKCS/PFX</span><span class="badge">Not Microsoft Cloud PKI</span></div>
+ <div class="stamp"><strong>20 enrollment beats</strong>3 synchronized views<br>Engineer training<br>Offline-ready / no dependencies</div>
+</header>
+<section class="truths" aria-label="Three essential facts">
+ <div class="truth"><strong>01 / The device makes the key.</strong>The private key <b>stays on the client</b>.</div>
+ <div class="truth"><strong>02 / Intune authorizes the request.</strong>The on-server policy module checks the challenge.</div>
+ <div class="truth"><strong>03 / AD CS issues the certificate.</strong>The CA signs with <b>its own CA private key</b>.</div>
+</section>
+<section class="workbench" id="workbench" aria-label="Interactive SCEP diagram">
+ <div class="toolbar">
+  <div class="tabs" role="group" aria-label="Diagram view">
+   <button type="button" data-view="overview" aria-pressed="true">01 Architecture</button>
+   <button type="button" data-view="sequence" aria-pressed="false">02 Enrollment sequence</button>
+   <button type="button" data-view="lifecycle" aria-pressed="false">03 Lifecycle</button>
+  </div>
+  <div class="tools">
+   <label class="check"><input type="checkbox" id="proxy">Optional reverse proxy</label>
+   <button type="button" id="zoom" aria-pressed="false">Zoom +</button>
+   <button type="button" id="fullscreen">Fullscreen</button>
+  </div>
+ </div>
+ <p class="hint" id="view-hint">Dashed boxes are trust / hosting boundaries, not a required network route. The cloud does not relay the client's SCEP request.</p>
+ <div class="stage" id="stage" tabindex="0" aria-label="Scrollable diagram. Use zoom or scroll to inspect details."></div>
+ <div class="legend" aria-label="Diagram legend"><span><i class="swatch"></i>Enrollment / response</span><span><i class="swatch control"></i>Management / connector integration</span><span><i class="swatch local"></i>Local processing / policy</span><span><i class="swatch active"></i>Active flow + endpoints</span><span>Packet number = storyboard beat, not a protocol field</span></div>
+ <div class="routing-note" id="routing-note">Direct reachability selected: device &rarr; NDES over HTTPS. A reverse proxy is recommended for external publishing, but is not mandatory and is not an MDM gateway.</div>
+ <div class="controls">
+  <button type="button" class="primary" id="play">Play</button>
+  <button type="button" id="prev" aria-label="Previous step">Previous</button>
+  <button type="button" id="next" aria-label="Next step">Next</button>
+  <button type="button" id="replay">Replay</button>
+  <label for="speed">Speed</label><select id="speed"><option value=".5">0.5x</option><option value="1" selected>1x</option><option value="1.5">1.5x</option><option value="2">2x</option></select>
+  <label class="check"><input type="checkbox" id="reduce">Reduced motion</label>
+  <div class="spacer"></div><label class="sr-only" for="jump">Jump to step</label><select id="jump"></select>
+ </div>
+ <div class="progress" role="progressbar" id="progress" aria-label="Playback position" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="progress-fill"></div></div>
+ <div class="step-nav" id="step-nav" role="group" aria-label="Choose a storyboard step"></div>
+ <div class="narration" aria-live="polite" aria-atomic="true">
+  <div><div class="step-meta" id="step-meta"></div><h2 id="step-title"></h2><p id="step-text"></p><p id="step-route"></p></div>
+  <aside class="payload"><strong id="payload-label">Inside this exchange</strong><p id="step-payload"></p></aside>
+ </div>
+</section>
+<section class="cards" aria-label="Security and operational notes">
+ <article class="card"><h3>Two different security layers</h3><p>HTTPS authenticates the web endpoint and protects each TLS connection. SCEP additionally signs and encrypts the enrollment payload with CMS. A TLS-terminating reverse proxy creates separate TLS legs; it does not become the certificate issuer.</p></article>
+ <article class="card"><h3>One host, distinct responsibilities</h3><p>NDES, the Intune SCEP policy module and the Certificate Connector share a Windows Server. The issuing CA is on a different server. Connector/cloud arrows represent supported integration, not a promise of a synchronous cloud call for each CSR.</p></article>
+ <article class="card warning"><h3>Fail closed, before issuance</h3><p>Challenge / CSR mismatch: validation fails, no certificate. Template, permissions, policy or CA connectivity error: no successful issuance. TLS, reachability and server-affinity failures can stop enrollment even earlier.</p></article>
+</section>
+<details open>
+ <summary>Prerequisites, trust and what the certificate actually contains</summary>
+ <div class="table-scroll"><table><thead><tr><th>Prepare</th><th>Why it matters</th></tr></thead><tbody>
+ <tr><td>Enterprise AD CS + template</td><td>Publish a SCEP-compatible template on the issuing CA. Align subject / SAN, key usage, EKU, key length and validity. Configure NDES template mapping and required Read / Enroll permissions; follow connector-specific account requirements. The template is policy, not a private key generator.</td></tr>
+ <tr><td>NDES + current connector</td><td>Install SCEP support and its policy module on the NDES Windows Server, domain-joined in the CA forest; not a domain controller and not the issuing CA. Provide outbound access to required Intune endpoints. NDES-to-CA uses Windows enrollment / RPC connectivity, not a SCEP URL on the CA.</td></tr>
+ <tr><td>Trust + HTTPS</td><td>Assign the trusted root profile and SCEP profile to the same groups. Provision intermediate CA certificates where required and validate the chain. Bind the appropriate server-authentication certificate to the NDES HTTPS endpoint; server TLS trust and issuing-CA trust are separate concerns.</td></tr>
+ <tr><td>Device / user scope</td><td>Device must be Intune-enrolled and eligible for the selected profile. Match user/device certificate type, platform variables, certificate store/channel and key provider. Windows TPM KSP is configurable; hardware backing is not universal.</td></tr>
+ <tr><td>Certificate output</td><td>The signed X.509 certificate contains the client's PUBLIC key, identity / SAN, issuer, serial, validity, usage/extensions and CA signature. It never contains the client's private key. The client associates it with the local matching private key.</td></tr>
+ <tr><td>Optional external publishing</td><td>Reverse proxy / Microsoft Entra application proxy can publish NDES. Use the supported passthrough preauthentication configuration; allow long SCEP URLs and preserve backend affinity through discovery and enrollment. This diagram abstracts proxy implementation details.</td></tr>
+ </tbody></table></div>
+</details>
+<details>
+ <summary>Platform and version boundaries - read before applying this model</summary>
+ <ul>
+  <li><strong>Windows:</strong> TPM / software KSP selection follows the profile and device capabilities. The 4096-bit option is software-KSP-only. User and device certificate store placement differs.</li>
+  <li><strong>Apple:</strong> deployment channel / keychain matters. Renewal requires an unlocked device syncing within the renewal window; expired-certificate recovery is not automatic.</li>
+  <li><strong>Android:</strong> management mode affects variables, app access, reporting and revocation. Intune certificate reporting and Intune-initiated revocation are not available for applicable Device Owner SCEP profiles (including applicable Android Enterprise and AOSP modes). Do not generalize a Windows reporting flow to every platform.</li>
+  <li><strong>Strong mapping:</strong> for authentication to AD KDC, use the SCEP SAN URI / <code>{{OnPremisesSecurityIdentifier}}</code> configuration for supported synced user and hybrid-joined Windows device scenarios. Issuance success does not by itself prove authentication will succeed.</li>
+  <li><strong>Connector versions:</strong> current connector logging uses Event Viewer under Microsoft &gt; Intune &gt; Certificate Connectors. Match diagnostic procedures to the installed connector version. Current SCEP validation may also enforce extension allowlists.</li>
+ </ul>
+</details>
+<details>
+ <summary>Complete enrollment storyboard / exact logical direction</summary>
+ <p>These are teaching beats, not a packet capture. Setup and connector background integration precede the request; local cryptographic work and discovery may interleave differently by platform. Reply arrows are shown explicitly. A packet moving inside a dashed hosting box may represent a local call.</p>
+ <div class="table-scroll"><table id="storyboard"><thead><tr><th>Beat</th><th>Direction</th><th>Action</th></tr></thead><tbody></tbody></table></div>
+</details>
+<footer>Logical architecture / not a deployment script. No real certificates, credentials or network requests are created by this explainer. Keyboard: Tab to controls; Left / Right to step and Space to play/pause when the diagram surface is focused.</footer>
+</main>
+<noscript><p>This interactive explainer requires JavaScript. Enable it locally; all code is embedded and no CDN is needed. The prerequisite and platform sections above remain readable.</p></noscript>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const escapeText = text => String(text).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const enrollment = [
+ {title:'Prepare trust, template and reachability',phase:'Foundation',from:'admin',to:'template',lane:['CA','CA'],kind:'local',short:'Prerequisite: administrator configures CA / template',
+  text:'Publish the AD CS SCEP template and configure NDES mapping, permissions and HTTPS. Assign a trusted root profile and the SCEP profile to the intended groups. The issuing CA is separate from the NDES / connector server.',
+  payload:'Template: identity rules, EKU / key usage, key size and validity. Trust: root CA plus intermediates as needed. Setup is a prerequisite, not a device SCEP network message.',route:'Administrator -> AD CS / NDES / Intune configuration'},
+ {title:'Establish connector-to-Intune integration',phase:'Background integration',from:'connector',to:'intune',lane:['Connector','Intune'],kind:'control',short:'Connector: outbound service integration',
+  text:'The Certificate Connector runs beside NDES and supports the Intune SCEP policy module. Permit connector-initiated HTTPS access to required Intune endpoints for supported service integration, health and reporting.',
+  payload:'This is a logical background integration beat. Challenge verification happens in the on-server policy module using Intune integration / validation material; do not infer one synchronous cloud callback for every CSR.',route:'Certificate Connector -> Intune service (outbound HTTPS)'},
+ {title:'An enrolled device checks in',phase:'Management',from:'device',to:'intune',lane:['Device','Intune'],kind:'control',short:'MDM check-in / eligible assignment',
+  text:'The managed device checks in with Intune. Intune evaluates the user/device assignment and the selected platform profile. Existing MDM enrollment authorizes management; SCEP is the subsequent certificate enrollment.',
+  payload:'Management traffic uses the platform MDM channel over HTTPS. The device does not send its SCEP request to Intune for forwarding.',route:'Device MDM agent -> Intune'},
+ {title:'Deliver the CA trust chain',phase:'Management',from:'intune',to:'store',lane:['Intune','Device'],kind:'control',short:'Trusted root profile; intermediates as needed',
+  text:'Intune delivers the trusted root certificate profile. Install intermediate CA certificates as required by the PKI and platform. The client must be able to validate the issuing CA chain before trusting enrollment results.',
+  payload:'Public CA certificates only, never a CA private key. Assign the trust profile and SCEP profile to the same groups. Their delivery need not be a single atomic transaction.',route:'Intune -> device trust / certificate store'},
+ {title:'Deliver the SCEP profile and protected challenge',phase:'Management',from:'intune',to:'device',lane:['Intune','Device'],kind:'control',short:'SCEP profile + Intune challenge blob',
+  text:'Intune supplies the NDES URL, subject / SAN requirements, purpose, key settings, trusted root reference and renewal threshold. It generates an encrypted and signed custom challenge blob tied to the expected certificate request.',
+  payload:'The client transports the opaque challenge; it cannot read it. The policy module can compare expected identity values in the challenge with the CSR. This is not the static NDES admin challenge.',route:'Intune -> device MDM / SCEP client'},
+ {title:'Generate the client key pair locally',phase:'Client cryptography',from:'device',to:'key',lane:['Device','Device'],kind:'local',short:'Local: generate public / private key pair',
+  text:'The device cryptographic provider creates the public/private key pair. The private key remains on the client. A Windows TPM KSP or another hardware-backed provider can protect it where the platform, hardware and profile support it.',
+  payload:'Public key: may leave in the CSR. Private key: never sent to Intune, NDES, the connector or AD CS. Software-backed storage is also possible; do not assume every SCEP key is in a TPM.',route:'Device SCEP client -> local key provider'},
+ {title:'Discover NDES capabilities and CA / RA certificates',phase:'SCEP discovery',from:'device',to:'ndes',lane:['Device','NDES'],kind:'enroll',short:'GetCACaps + GetCACert',
+  text:'The client contacts its configured NDES URL directly, or through an optional publishing proxy. GetCACaps discovers supported SCEP capabilities; GetCACert retrieves the CA / registration authority public certificates needed for SCEP.',
+  payload:'Common endpoint: /certsrv/mscep/mscep.dll. Discovery is not certificate issuance. Keep all calls for this enrollment on the same backend NDES server; exact calls and ordering follow the platform implementation.',route:'Device -> [optional reverse proxy] -> NDES'},
+ {title:'Return capabilities and public certificates',phase:'SCEP discovery',from:'ndes',to:'device',lane:['NDES','Device'],kind:'enroll',short:'Capabilities + CA / RA public certificates',
+  text:'NDES returns its capabilities and the public CA / RA certificate material. The device validates the material against its configured trust. An RA encryption certificate can protect the enrollment request to NDES.',
+  payload:'SCEP CA / RA message certificates are not the same role as the HTTPS web-server certificate. Merely downloading a CA certificate is not a substitute for authenticating its trust.',route:'NDES -> device'},
+ {title:'Build and sign the PKCS#10 CSR',phase:'Client cryptography',from:'key',to:'device',lane:['Device','Device'],kind:'local',short:'Local: signed PKCS#10 + challenge',
+  text:'The client constructs the PKCS#10 certificate signing request with its public key, requested identity / extensions and the Intune challenge in the SCEP challengePassword attribute. It signs the CSR with the local private key.',
+  payload:'The CSR signature proves possession of the matching private key. Initial SCEP enrollment also typically uses a temporary self-signed client certificate to sign the outer CMS message; that is not the final CA-issued certificate.',route:'Local key provider -> signed request on device'},
+ {title:'Send the protected SCEP enrollment request',phase:'SCEP enrollment',from:'device',to:'ndes',lane:['Device','NDES'],kind:'enroll',short:'PKIOperation / PKCSReq (CMS)',
+  text:'The client wraps the CSR in SCEP CMS encryption and signature protection, then sends a PKIOperation to NDES over HTTPS. NDES receives and processes the enrollment payload with its registration-authority credentials.',
+  payload:'Conceptually: signed CSR -> encrypted CMS content -> signed SCEP message. Includes transaction / nonce fields. HTTPS protects the transport; CMS protects the SCEP payload. No client private key travels.',route:'Device -> [optional reverse proxy] -> NDES'},
+ {title:'Validate the challenge against the actual CSR',phase:'Authorization gate',from:'ndes',to:'policy',lane:['NDES','Policy'],kind:'local',short:'Validate protected challenge + CSR values',
+  text:'NDES invokes the Intune SCEP policy module on the same server. The module verifies the protected Intune challenge and compares the requested identity, including subject / SAN, with the authorized values.',
+  payload:'FAIL: invalid, tampered or mismatched request -> reject; do not submit an authorized issuance to AD CS. Connector/cloud integration supports this validation; a synchronous per-request cloud hop is not a required stage in this logical flow.',route:'NDES -> local Intune SCEP policy / validation module'},
+ {title:'Return the validation decision',phase:'Authorization gate',from:'policy',to:'ndes',lane:['Policy','NDES'],kind:'local',short:'Allow only after challenge validation succeeds',
+  text:'A successful policy decision allows NDES to continue. The Intune module authorizes the request; it does not sign the end-entity certificate. A rejected request stops here and must be corrected before retrying.',
+  payload:'Authorization is not issuance. Current connector builds can add validation rules such as allowed certificate-extension checks. Use the event logs and diagnostic procedures appropriate to the installed connector version.',route:'Local policy module -> NDES: allow / reject'},
+ {title:'NDES submits the authorized request to AD CS',phase:'CA enrollment',from:'ndes',to:'ca',lane:['NDES','CA'],kind:'enroll',short:'Windows CA enrollment using configured template',
+  text:'NDES requests a certificate from the enterprise issuing CA on the device behalf, using the configured SCEP template and service-account permissions. This is the on-premises Windows CA enrollment path.',
+  payload:'NDES -> AD CS uses the required Windows enrollment / RPC connectivity. The CA is not an internet SCEP endpoint, and the Certificate Connector is not the issuer.',route:'NDES -> AD CS issuing CA'},
+ {title:'AD CS enforces template and issuance policy',phase:'CA policy',from:'ca',to:'template',lane:['CA','CA'],kind:'local',short:'Local: template, permission and policy checks',
+  text:'The CA evaluates the published template, enrollment permissions, request attributes, intended usage and issuance policy. The effective validity is constrained by CA / template settings; Intune cannot override the CA into issuing anything it requests.',
+  payload:'FAIL: unavailable template, denied permission, disallowed request or CA error -> no successful certificate issuance. Intune challenge approval does not bypass CA policy.',route:'AD CS -> configured certificate template / policy checks'},
+ {title:'The CA signs the new certificate',phase:'Issuance',from:'ca',to:'ca',lane:['CA','CA'],kind:'local',short:'Local: CA signs X.509 with CA private key',
+  text:'AD CS creates the certificate data binding the client public key to the approved identity and signs it with the issuing CA private key. The CA private key remains under CA protection; the client private key was already generated on the device.',
+  payload:'X.509 output: public key + subject / SAN + serial + validity + usage / extensions + issuer + CA signature. The CA does NOT generate, receive or return the client private key in this SCEP architecture.',route:'AD CS certificate service -> CA signing key (local / protected)'},
+ {title:'Return the issued certificate to NDES',phase:'Delivery',from:'ca',to:'ndes',lane:['CA','NDES'],kind:'enroll',short:'CA-issued public certificate -> NDES',
+  text:'The issuing CA returns the new public certificate through the on-premises enrollment transaction. NDES prepares the corresponding SCEP enrollment response. Intune is not a certificate data relay in this return path.',
+  payload:'Issued certificate and relevant public chain material. No exported client private key and no PFX bundle are sent back.',route:'AD CS -> NDES'},
+ {title:'NDES returns the SCEP CertRep',phase:'Delivery',from:'ndes',to:'device',lane:['NDES','Device'],kind:'enroll',short:'CertRep SUCCESS (protected CMS response)',
+  text:'NDES sends the SCEP CertRep response back along the client connection, through the optional proxy if present. The client checks SCEP response integrity, transaction binding and the issued certificate.',
+  payload:'A successful certificate-bearing CertRep uses CMS protection. SCEP also defines FAILURE / PENDING statuses; pending and polling depend on CA policy and implementation, not a guaranteed extra Intune stage.',route:'NDES -> [optional reverse proxy] -> device'},
+ {title:'Install and associate the certificate with its key',phase:'Client completion',from:'device',to:'store',lane:['Device','Device'],kind:'local',short:'Local: validate chain + associate certificate / key',
+  text:'The client validates the certificate chain and confirms the public key matches its local key pair. It installs the certificate in the platform user/device store or keychain and associates it with the matching private key.',
+  payload:'The private key remains local; association is not a private-key download. A certificate being issued at the CA is not proof that the device installed it or can authenticate with it.',route:'Device SCEP client -> certificate store + existing local private key'},
+ {title:'Report issuance through the supported connector',phase:'Observability',from:'connector',to:'intune',lane:['Connector','Intune'],kind:'control',short:'Issuance / connector status, where supported',
+  text:'The connector supports issuance / deployment reporting and connector health integration with Intune. Reporting is separate from the NDES-to-device certificate delivery path and can arrive asynchronously.',
+  payload:'Availability and diagnostic details depend on platform and connector version. Current connector logs are in Event Viewer. Some Android Device Owner SCEP profiles do not expose Intune certificate reporting. Issuance reporting is not universal proof of installation.',route:'Certificate Connector -> Intune (supported reporting / health)'},
+ {title:'Report device profile status - enrollment complete',phase:'Observability',from:'device',to:'intune',lane:['Device','Intune'],kind:'control',short:'Device MDM profile result, where supported',
+  text:'The device reports supported profile / deployment status on its MDM channel. Correlate Intune status with the device certificate store, connector events and CA records. Certificate use for Wi-Fi, VPN or applications happens later.',
+  payload:'You now have a CA-signed certificate bound to a local key. Switch to Lifecycle to see authentication, renewal and revocation; those are not hidden enrollment packets.',route:'Device -> Intune MDM status, platform-dependent'}
+];
+const lifecycle = [
+ {title:'Use the certificate - a separate transaction',phase:'Authentication',from:'device',to:'relying',kind:'enroll',short:'Authenticate to Wi-Fi / VPN / application',
+  text:'After enrollment, a configured Wi-Fi, VPN or application client presents the certificate and proves possession of its local private key. The relying party validates identity, usage, time and the trust chain according to its policy.',
+  payload:'EAP-TLS / TLS / VPN behavior is protocol-specific. The certificate is public; proof-of-possession uses the local private key. Intune and NDES are not normally in this live authentication path.',route:'Device -> relying party (not through Intune or NDES)'},
+ {title:'Check revocation status where configured',phase:'Authentication',from:'relying',to:'status',kind:'enroll',short:'Relying party fetches CRL / queries OCSP',
+  text:'The validating endpoint checks certificate status using reachable CRL distribution points or an OCSP responder, if its configuration and protocol require it. The actual checker may be a VPN server, RADIUS/NPS, application server or client.',
+  payload:'This is not a SCEP request. OCSP is optional infrastructure and must be configured; it is not automatically provided by the Intune connector. Status caches and validation policies affect freshness and enforcement.',route:'Relying party -> PKI CRL / optional OCSP endpoint'},
+ {title:'Start renewal before the certificate expires',phase:'Renewal',from:'device',to:'ndes',kind:'enroll',short:'At renewal threshold, repeat managed enrollment',
+  text:'The SCEP profile renewal threshold is the percentage of lifetime remaining. A threshold of 20 means renewal is attempted after 80% of the lifetime has elapsed. The managed client repeats the applicable enrollment / validation path before expiry.',
+  payload:'Managed SCEP renewal generates a new certificate with a new public/private key pair. Authorization details and timing vary by platform; generic SCEP RenewalReq behavior is not a substitute for the managed Intune renewal flow.',route:'Device -> NDES -> policy validation -> AD CS (expanded in Enrollment)'},
+ {title:'Issue and install the renewed certificate',phase:'Renewal',from:'ndes',to:'ca',kind:'enroll',short:'Validate, CA signs, NDES returns replacement',
+  text:'After validation and CA policy checks, AD CS signs the renewed certificate. It returns through NDES to the device and is associated with its new local key pair. The animation condenses the return legs; the Enrollment view shows them explicitly.',
+  payload:'On iOS/iPadOS and macOS, the device must be unlocked and syncing within the renewal window. If renewal fails and the certificate expires, Intune does not automatically trigger another renewal; temporarily exclude the affected device from the SCEP profile to remove the expired certificate, then reassign it to request a new one.',route:'NDES -> AD CS -> NDES -> device (condensed lifecycle beat)'},
+ {title:'An eligible management action requests revocation',phase:'Revocation',from:'intune',to:'connector',kind:'control',short:'Supported revocation action via connector',
+  text:'Supported removal / retirement / profile-change scenarios can cause an Intune revocation request. The configured certificate connector needs the revocation capability and appropriate CA permissions.',
+  payload:'Revocation triggers and removal behavior differ by platform. Losing a license or deleting an Entra object is not a universal revocation trigger. Applicable Android Device Owner SCEP modes do not support Intune revocation.',route:'Intune -> connector task (retrieved over connector-initiated service connection)'},
+ {title:'The CA records revocation',phase:'Revocation',from:'connector',to:'ca',kind:'enroll',short:'Connector requests CA revoke the certificate',
+  text:'The connector asks AD CS to revoke the relevant certificate. The issuing CA records the revocation. Removing a certificate from a device and revoking it at the CA are different operations; one does not automatically prove the other happened.',
+  payload:'The connector account requires Issue and Manage Certificates on the CA for revocation. Failure of connectivity or permissions can prevent completion; verify CA records rather than assuming success.',route:'Certificate Connector -> AD CS issuing CA'},
+ {title:'Publish updated PKI status',phase:'Revocation publication',from:'ca',to:'status',kind:'enroll',short:'CA publishes CRL; OCSP reflects configured status',
+  text:'The PKI publishes updated CRLs to configured distribution points. An optional OCSP responder makes status available according to its configured revocation-provider / CRL refresh behavior. This is PKI infrastructure outside the SCEP enrollment exchange.',
+  payload:'AD CS is the revocation authority. Publishing a CRL and updating an OCSP responder are distinct processes; neither is an instant push into every relying party. This node groups them only to keep the overview readable.',route:'CA / PKI publication -> CRL distribution; optional OCSP status service'},
+ {title:'Reject the revoked certificate when policy sees it',phase:'Enforcement',from:'status',to:'relying',kind:'enroll',short:'Fresh revoked status -> policy rejects authentication',
+  text:'When the relying party obtains current revoked status and enforces revocation checking, it rejects subsequent authentication with that certificate. Cache lifetime, network reachability and fail-open / fail-closed policy determine when the result takes effect.',
+  payload:'Revocation does not erase the private key from an offline device and does not guarantee immediate termination of every existing session. Enrollment, local removal, CA revocation and relying-party enforcement are separate facts.',route:'PKI status -> validating relying party'}
+];
+const nodes = {
+ device:{x:55,y:300,w:230,h:82,title:'Managed device',detail:'MDM + SCEP client',icon:'CLIENT'},
+ key:{x:55,y:465,w:230,h:82,title:'Local key provider',detail:'TPM / hardware if supported',icon:'PRIVATE KEY'},
+ store:{x:55,y:625,w:230,h:82,title:'Certificate store',detail:'Root / chain + client cert',icon:'TRUST + IDENTITY'},
+ admin:{x:390,y:142,w:230,h:82,title:'Administrator',detail:'Profiles + assignments',icon:'CONFIGURE'},
+ intune:{x:390,y:300,w:230,h:82,title:'Microsoft Intune',detail:'MDM policy + challenge',icon:'CLOUD'},
+ proxy:{x:735,y:142,w:230,h:82,title:'Optional proxy',detail:'NDES publishing only',icon:'REACHABILITY'},
+ ndes:{x:735,y:300,w:230,h:82,title:'NDES / IIS',detail:'SCEP registration authority',icon:'HTTPS ENDPOINT'},
+ policy:{x:735,y:465,w:230,h:82,title:'Intune policy module',detail:'Challenge + CSR validation',icon:'AUTHORIZE'},
+ connector:{x:735,y:625,w:230,h:82,title:'Certificate Connector',detail:'Intune integration + status',icon:'OUTBOUND HTTPS'},
+ ca:{x:1110,y:300,w:235,h:82,title:'AD CS issuing CA',detail:'Signs with CA private key',icon:'ISSUER'},
+ template:{x:1110,y:465,w:235,h:82,title:'Certificate template',detail:'Permissions + issuance policy',icon:'CA POLICY'},
+ status:{x:1110,y:625,w:235,h:82,title:'CRL / optional OCSP',detail:'Later lifecycle - not SCEP',icon:'PKI STATUS'}
+};
+const lifeNodes = {
+ device:{x:55,y:180,w:260,h:90,title:'Device + local key',detail:'Certificate already installed',icon:'CLIENT'},
+ relying:{x:55,y:450,w:260,h:90,title:'Relying party',detail:'Wi-Fi / VPN / application',icon:'AUTHENTICATION'},
+ intune:{x:415,y:180,w:260,h:90,title:'Microsoft Intune',detail:'Supported revocation tasks',icon:'CLOUD'},
+ connector:{x:770,y:180,w:260,h:90,title:'Certificate Connector',detail:'Revocation capability enabled',icon:'ON PREMISES'},
+ ndes:{x:600,y:450,w:280,h:90,title:'NDES + policy module',detail:'Repeat validated enrollment',icon:'RENEWAL PATH'},
+ ca:{x:1090,y:180,w:260,h:90,title:'AD CS issuing CA',detail:'Issue / renew / revoke',icon:'PKI AUTHORITY'},
+ status:{x:1090,y:450,w:260,h:90,title:'CRL / optional OCSP',detail:'Publication + status service',icon:'CONFIGURED PKI'}
+};
+const state = {view:'overview',index:0,playing:false,elapsed:0,last:0,speed:1,proxy:false,reduced:false,zoom:false,frame:0};
+const reducedQuery = matchMedia('(prefers-reduced-motion: reduce)');
+let motionOverride = false;
+let activePath = null;
+const defs = '<defs><marker id="arrow" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L9 4.5 L0 9Z" fill="#707070"/></marker><marker id="active-arrow" markerWidth="12" markerHeight="12" refX="11" refY="6" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L12 6 L0 12Z" fill="#0f6cbd"/></marker><symbol id="icon-device" viewBox="0 0 20 20"><rect x="3" y="2" width="14" height="12" rx="1"/><path d="M7 18h6M10 14v4"/></symbol><symbol id="icon-key" viewBox="0 0 20 20"><circle cx="6" cy="7" r="4"/><path d="m9 10 8 8m-4-4 3-3m-1 5 3-3"/></symbol><symbol id="icon-certificate" viewBox="0 0 20 20"><path d="M12 17H4V2h12v8M7 6h6M7 9h4"/><circle cx="14" cy="13" r="3"/><path d="m12 16-1 3 3-1 3 1-1-3"/></symbol><symbol id="icon-person" viewBox="0 0 20 20"><circle cx="10" cy="6" r="3"/><path d="M4 18v-3a6 6 0 0 1 12 0v3"/></symbol><symbol id="icon-cloud" viewBox="0 0 20 20"><path d="M5 16a4 4 0 0 1-1-8 6 6 0 0 1 11-2 5 5 0 0 1 0 10Z"/></symbol><symbol id="icon-server" viewBox="0 0 20 20"><rect x="3" y="2" width="14" height="16" rx="1"/><path d="M3 7h14M3 12h14M6 4.5h1M6 9.5h1M6 14.5h1"/></symbol><symbol id="icon-shield" viewBox="0 0 20 20"><path d="m10 2 7 3v5c0 4-4 7-7 9-3-2-7-5-7-9V5Z"/><path d="m6 10 3 3 5-6"/></symbol><symbol id="icon-connection" viewBox="0 0 20 20"><path d="M2 5h14m-4-3 4 3-4 3M18 15H4m4-3-4 3 4 3"/></symbol></defs>';
+const nodeIcons = {device:'device',key:'key',store:'certificate',admin:'person',intune:'cloud',proxy:'connection',ndes:'server',policy:'shield',connector:'connection',ca:'certificate',template:'certificate',status:'shield',relying:'server'};
+const currentSteps = () => state.view === 'lifecycle' ? lifecycle : enrollment;
+function nodeMarkup(id,n,active){
+ const classes = ['node',active ? 'active':'',id==='proxy'?'optional':'',id==='proxy'&&!state.proxy?'dim':''].filter(Boolean).join(' ');
+ return `<g class="${classes}" data-node="${id}" aria-label="${escapeText(n.title+': '+n.detail)}"><title>${escapeText(n.title+' - '+n.detail)}</title><rect x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}"/><use class="node-icon" href="#icon-${nodeIcons[id]}" x="${n.x+15}" y="${n.y+7}" width="17" height="17" aria-hidden="true"/><text class="icon" x="${n.x+39}" y="${n.y+20}">${escapeText(n.icon)}</text><text class="title" x="${n.x+15}" y="${n.y+47}">${escapeText(n.title)}</text><text class="detail" x="${n.x+15}" y="${n.y+68}">${escapeText(n.detail)}</text></g>`;
+}
+function overviewPath(from,to){
+ const paths = {
+  'admin-template':'M620 183 H670 V245 H1360 V506 H1345',
+  'connector-intune':'M735 666 H665 V400 H505 V382',
+  'device-intune':'M285 321 H390',
+  'intune-device':'M390 356 H285',
+  'intune-store':'M425 382 V584 H170 V625',
+  'device-key':'M170 382 V465',
+  'key-device':'M115 465 V382',
+  'device-ndes':state.proxy?'M285 310 L340 252 H690 V183 H1000 V264 H850 V300':'M285 311 L330 263 H690 L735 311',
+  'ndes-device':state.proxy?'M850 300 V252 H1000 V183 H680 V249 H330 L285 311':'M735 359 L690 415 H330 L285 359',
+  'ndes-policy':'M830 382 V465',
+  'policy-ndes':'M885 465 V382',
+  'ndes-ca':'M965 325 H1110',
+  'ca-template':'M1227 382 V465',
+  'ca-ca':'M1275 300 V260 H1374 V348 H1345',
+  'ca-ndes':'M1110 359 H965',
+  'device-store':'M285 361 H320 V666 H285'
+ };
+ return paths[from+'-'+to] || '';
+}
+function lifePath(from,to){
+ return ({
+  'device-relying':'M185 270 V450',
+  'relying-status':'M315 510 H390 V570 H1040 V510 H1090',
+  'device-ndes':'M315 250 H355 V350 H540 V490 H600',
+  'ndes-ca':'M880 490 H1040 V225 H1090',
+  'intune-connector':'M675 225 H770',
+  'connector-ca':'M1030 225 H1090',
+  'ca-status':'M1220 270 V450',
+  'status-relying':'M1090 475 H970 V610 H380 V475 H315'
+ })[from+'-'+to];
+}
+function packetMarkup(){return '<g class="packet" id="packet" aria-hidden="true"><circle r="16"/><text id="packet-number">'+(state.index+1)+'</text></g>';}
+function renderOverview(step){
+ let svg = `<svg viewBox="0 0 1400 770" role="img" aria-labelledby="diagram-title diagram-desc">${defs}<title id="diagram-title">Intune SCEP on-premises AD CS architecture</title><desc id="diagram-desc">Client, Microsoft cloud and on-premises boundaries. NDES, policy module and connector share one host; the issuing CA is separate. ${escapeText(step.title)}</desc>
+ <rect class="zone" x="25" y="58" width="290" height="680" rx="18"/><text class="zone-label" x="49" y="90">CLIENT TRUST BOUNDARY</text>
+ <rect class="zone cloud" x="355" y="58" width="300" height="680" rx="18"/><text class="zone-label" x="379" y="90">MICROSOFT CLOUD</text>
+ <rect class="zone onprem" x="695" y="58" width="685" height="680" rx="18"/><text class="zone-label" x="719" y="90">ON-PREMISES / PUBLISHING EDGE</text>
+ <rect class="host-box" x="715" y="278" width="270" height="443" rx="15"/><text class="host-label" x="733" y="438">SAME NDES WINDOWS SERVER</text>
+ <text class="diagram-note" x="49" y="124">Private key never leaves</text><text class="diagram-note" x="719" y="124">Issuing CA on a separate server</text>`;
+ const baseEdges=[
+  ['device','intune','control'],['intune','device','control'],['intune','store','control'],
+  ['device','key','local'],['device','ndes',''],['ndes','device',''],['ndes','policy','local'],['policy','ndes','local'],
+  ['connector','intune','control'],['ndes','ca',''],['ca','ndes',''],['ca','template','local']
+ ];
+ for(const [a,b,k] of baseEdges) svg+=`<path class="edge ${k}" d="${overviewPath(a,b)}"/>`;
+ svg+='<text class="edge-label" x="354" y="253">Device &lt;-&gt; NDES: SCEP over HTTPS, NOT relayed by Intune</text><text class="edge-label" x="997" y="310">CA enrollment</text><text class="diagram-note key" x="60" y="575">PRIVATE KEY STAYS HERE</text><text class="diagram-note" x="395" y="470">Connector initiates its</text><text class="diagram-note" x="395" y="492">service connection.</text><text class="diagram-note" x="395" y="525">Not a per-CSR cloud</text><text class="diagram-note" x="395" y="547">callback guarantee.</text>';
+ svg+=`<path class="edge selected ${step.kind}" id="active-flow" d="${overviewPath(step.from,step.to)}"/>`;
+ for(const [id,n] of Object.entries(nodes)) svg+=nodeMarkup(id,n,id===step.from||id===step.to||id==='proxy'&&state.proxy&&(step.from==='ndes'||step.to==='ndes')&&(step.from==='device'||step.to==='device'));
+ svg+=packetMarkup()+'</svg>';return svg;
+}
+function renderSequence(){
+ const lanes={Device:130,Intune:350,NDES:610,Policy:820,Connector:1020,CA:1260};
+ let svg=`<svg viewBox="0 0 1400 1360" role="img" aria-labelledby="diagram-title diagram-desc">${defs}<title id="diagram-title">Enrollment sequence, twenty teaching beats</title><desc id="diagram-desc">Each numbered row is a directional exchange or local action. The connector integration row is background context, not a mandatory per-CSR network request.</desc><rect class="host-box" x="510" y="20" width="610" height="1280" rx="16"/><text class="host-label" x="650" y="45">ONE NDES / CONNECTOR WINDOWS SERVER</text>`;
+ for(const [name,x] of Object.entries(lanes)){
+  const active=enrollment[state.index].lane.includes(name);
+  svg+=`<rect x="${x-88}" y="66" width="176" height="44" rx="6" fill="${active?'#e5f1fb':'#ffffff'}" stroke="${active?'#0f6cbd':'#a3a3a3'}" stroke-width="${active?3:1}"/><text class="sequence-title" x="${x}" y="94" text-anchor="middle">${name==='CA'?'AD CS CA':name==='Policy'?'Policy module':name}</text><line class="lifeline" x1="${x}" x2="${x}" y1="110" y2="1300"/>`;
+ }
+ enrollment.forEach((s,i)=>{
+  const y=170+i*57, a=lanes[s.lane[0]],b=lanes[s.lane[1]],local=a===b;
+  const d=local?`M${a} ${y} h85 v24 h-85`:`M${a} ${y} H${b}`;
+  if(i===state.index) svg+=`<rect class="seq-row active" x="30" y="${y-36}" width="1340" height="54"/>`;
+  svg+=`<text class="seq-label" x="${local&&a>1000?1340:Math.min(a,b)+12}" y="${y-12}" text-anchor="${local&&a>1000?'end':'start'}">${i+1}. ${escapeText(s.short)}</text><path class="edge ${s.kind} ${i===state.index?'selected':''}" ${i===state.index?'id="active-flow"':''} d="${d}"/>`;
+ });
+ svg+='<text class="seq-note" x="45" y="1336">Setup / integration rows are context. Logical order is instructional; local processing and discovery can interleave by platform.</text>';
+ return svg+packetMarkup()+'</svg>';
+}
+function renderLifecycle(step){
+ let svg=`<svg viewBox="0 0 1400 685" role="img" aria-labelledby="diagram-title diagram-desc">${defs}<title id="diagram-title">Certificate lifecycle: use, renew, revoke</title><desc id="diagram-desc">Authentication is separate from enrollment. Renewal repeats NDES policy checks. Revocation is recorded at AD CS and propagated by configured PKI status publication.</desc>
+ <rect class="zone" x="25" y="70" width="320" height="525" rx="18"/><text class="zone-label" x="52" y="105">CLIENT / RELYING ENDPOINTS</text>
+ <rect class="zone cloud" x="385" y="70" width="320" height="245" rx="18"/><text class="zone-label" x="413" y="105">MICROSOFT CLOUD</text>
+ <rect class="zone onprem" x="740" y="70" width="635" height="245" rx="18"/><text class="zone-label" x="765" y="105">ON-PREMISES SERVICES</text>
+ <rect class="zone onprem" x="570" y="385" width="805" height="210" rx="18"/><text class="zone-label" x="595" y="420">ON-PREMISES ENROLLMENT / PKI STATUS</text>`;
+ for(const s of lifecycle)svg+=`<path class="edge ${s.kind}" d="${lifePath(s.from,s.to)}"/>`;
+ svg+='<text class="edge-label" x="425" y="598">Status check / reply (not SCEP)</text><text class="edge-label" x="360" y="340">Renewal: directly to NDES</text><text class="edge-label" x="1235" y="355">PKI publication</text><text class="diagram-note" x="50" y="650">Three different outcomes: certificate installed locally / revoked at the CA / rejected by a relying party.</text>';
+ svg+=`<path class="edge selected" id="active-flow" d="${lifePath(step.from,step.to)}"/>`;
+ for(const [id,n]of Object.entries(lifeNodes))svg+=nodeMarkup(id,n,id===step.from||id===step.to);
+ return svg+packetMarkup()+'</svg>';
+}
+function updatePacket(){
+ if(!activePath)return;
+ const t=state.reduced?.5:Math.min(state.elapsed/6000/.85,1);
+ const point=activePath.getPointAtLength(activePath.getTotalLength()*t);
+ $('packet').setAttribute('transform',`translate(${point.x},${point.y})`);
+ const value=Math.round((state.index+state.elapsed/6000)/currentSteps().length*100);
+ $('progress-fill').style.width=value+'%';$('progress').setAttribute('aria-valuenow',String(value));
+}
+function render(){
+ const steps=currentSteps(),s=steps[state.index];
+ $('stage').innerHTML=state.view==='sequence'?renderSequence():state.view==='lifecycle'?renderLifecycle(s):renderOverview(s);
+ $('stage').classList.toggle('sequence',state.view==='sequence');
+ $('stage').classList.toggle('zoom',state.zoom);
+ activePath=$('active-flow');
+ $('step-meta').textContent=`${state.view==='lifecycle'?'Lifecycle':'Enrollment'} ${String(state.index+1).padStart(2,'0')} / ${steps.length} - ${s.phase}`;
+ $('step-title').textContent=s.title;$('step-text').textContent=s.text;$('step-route').textContent=s.route;
+ $('step-payload').textContent=s.payload;
+ $('jump').innerHTML=steps.map((v,i)=>`<option value="${i}" ${i===state.index?'selected':''}>${i+1}. ${escapeText(v.title)}</option>`).join('');
+ $('step-nav').innerHTML=steps.map((v,i)=>`<button type="button" data-step="${i}" aria-label="Step ${i+1}: ${escapeText(v.title)}" title="${escapeText(v.title)}" ${i===state.index?'aria-current="step"':''}>${i+1}</button>`).join('');
+ $('prev').disabled=state.index===0;$('next').disabled=state.index===steps.length-1;
+ $('proxy').disabled=state.view==='lifecycle';
+ $('view-hint').textContent=state.view==='sequence'?'Six lanes; NDES, policy and connector share one server. Scroll vertically for all 20 beats. Blue highlights the current exchange.':state.view==='lifecycle'?'Later certificate use, managed renewal and revocation - not additional initial enrollment packets. Arrows are condensed; see each narrative for reply paths.':'Dashed boxes are trust / hosting boundaries, not a required network route. The cloud does not relay the client SCEP request.';
+ $('routing-note').textContent=state.view==='lifecycle'?'Lifecycle is separate from enrollment. Relying-party authentication does not normally traverse Intune, the connector or NDES.':state.proxy?'Optional publishing proxy selected: device -> reverse proxy -> NDES, with the reply on the return path. Use supported passthrough preauthentication and preserve backend affinity. Separate TLS legs may exist.':'Direct reachability selected: device -> NDES over HTTPS. A reverse proxy is recommended for external publishing, but is not mandatory and is not an MDM gateway.';
+ document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===state.view)));
+ updatePacket();syncPlay();
+}
+function syncPlay(){$('play').textContent=state.playing?'Pause':'Play';$('play').setAttribute('aria-label',state.playing?'Pause animation':'Play animation');}
+function stop(){state.playing=false;cancelAnimationFrame(state.frame);state.last=0;syncPlay();}
+function setStep(index){stop();state.index=Math.max(0,Math.min(index,currentSteps().length-1));state.elapsed=0;render();revealSequenceRow();}
+function revealSequenceRow(){
+ if(state.view!=='sequence')return;
+ const stage=$('stage'),row=$('active-flow').getBoundingClientRect(),box=stage.getBoundingClientRect();
+ if(row.top<box.top+40||row.bottom>box.bottom-40)stage.scrollTop+=row.top-box.top-stage.clientHeight/2;
+}
+function tick(now){
+ if(!state.playing)return;
+ if(state.last)state.elapsed+=Math.min(now-state.last,150)*state.speed;
+ state.last=now;
+ if(state.elapsed>=6000){
+  if(state.index===currentSteps().length-1){state.elapsed=6000;updatePacket();stop();return;}
+  state.elapsed=0;state.index++;render();revealSequenceRow();
+ }
+ updatePacket();state.frame=requestAnimationFrame(tick);
+}
+function play(){
+ if(state.playing){stop();return;}
+ if(state.index===currentSteps().length-1&&state.elapsed>=6000){state.index=0;state.elapsed=0;render();}
+ state.playing=true;state.last=0;syncPlay();state.frame=requestAnimationFrame(tick);
+}
+function setReduced(value){state.reduced=value;$('reduce').checked=value;document.body.classList.toggle('reduced',value);updatePacket();}
+$('play').addEventListener('click',play);
+$('prev').addEventListener('click',()=>setStep(state.index-1));
+$('next').addEventListener('click',()=>setStep(state.index+1));
+$('replay').addEventListener('click',()=>{setStep(0);play();});
+$('jump').addEventListener('change',e=>setStep(Number(e.target.value)));
+$('step-nav').addEventListener('click',e=>{const b=e.target.closest('[data-step]');if(b)setStep(Number(b.dataset.step));});
+$('speed').addEventListener('change',e=>{state.speed=Number(e.target.value);});
+$('proxy').addEventListener('change',e=>{state.proxy=e.target.checked;render();});
+$('reduce').addEventListener('change',e=>{motionOverride=true;setReduced(e.target.checked);});
+reducedQuery.addEventListener('change',e=>{if(!motionOverride)setReduced(e.matches);});
+$('zoom').addEventListener('click',()=>{state.zoom=!state.zoom;$('stage').classList.toggle('zoom',state.zoom);$('zoom').setAttribute('aria-pressed',String(state.zoom));$('zoom').textContent=state.zoom?'Zoom -':'Zoom +';revealSequenceRow();});
+$('fullscreen').addEventListener('click',async()=>{
+ try{if(document.fullscreenElement)await document.exitFullscreen();else await $('workbench').requestFullscreen();}
+ catch(error){$('routing-note').textContent='Fullscreen is unavailable in this browser context. Use Zoom + or the standalone HTML in a browser. '+error.message;}
+});
+if(!document.fullscreenEnabled){$('fullscreen').disabled=true;$('fullscreen').title='Fullscreen is not available in this browser context; use Zoom +.';}
+document.addEventListener('fullscreenchange',()=>{$('fullscreen').textContent=document.fullscreenElement?'Exit fullscreen':'Fullscreen';});
+document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>{
+ const previous=state.view;stop();state.view=b.dataset.view;if((previous==='lifecycle')!==(state.view==='lifecycle'))state.index=0;
+ state.elapsed=0;render();$('stage').scrollTop=0;revealSequenceRow();
+}));
+$('stage').addEventListener('keydown',e=>{
+ if(e.key==='ArrowRight'){e.preventDefault();setStep(state.index+1);}
+ if(e.key==='ArrowLeft'){e.preventDefault();setStep(state.index-1);}
+ if(e.key===' '){e.preventDefault();play();}
+});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&state.playing)stop();});
+$('storyboard').querySelector('tbody').innerHTML=enrollment.map((s,i)=>`<tr><td>${String(i+1).padStart(2,'0')}</td><td>${escapeText(s.route)}</td><td><strong>${escapeText(s.title)}</strong><br>${escapeText(s.payload)}</td></tr>`).join('');
+setReduced(reducedQuery.matches);render();
+</script>
+</body>
+</html>

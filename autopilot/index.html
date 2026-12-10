@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Intune hybrid Autopilot | From OOBE to ready for work</title>
+<style>
+:root{--bg:#f5f5f5;--panel:#fff;--line:#dedede;--ink:#242424;--muted:#616161;--blue:#0f6cbd;--purple:#6b4c9a;--gold:#8a5100}
+*{box-sizing:border-box}body{margin:0;border-top:4px solid var(--blue);background:var(--bg);color:var(--ink);font:15px/1.6 "Segoe UI Variable","Segoe UI",system-ui,sans-serif}
+main{max-width:1540px;margin:auto;padding:30px 38px 55px}header{display:flex;justify-content:space-between;gap:25px;margin-bottom:22px}
+h1{font-size:clamp(28px,3vw,40px);font-weight:600;line-height:1.2;letter-spacing:-.025em;margin:10px 0 15px}h1 span{color:var(--blue)}h2,h3{font-weight:600}p{margin:0 0 12px}
+.eyebrow,.meta{font-size:12px;letter-spacing:.07em;text-transform:uppercase;font-weight:600;color:var(--blue)}.sub{max-width:940px;color:var(--muted)}
+.badge{display:inline-block;font-size:12px;border:1px solid var(--line);border-radius:4px;background:white;padding:3px 9px;margin:6px 5px 0 0}.stamp{font-size:12px;color:var(--muted);text-align:right;min-width:170px;padding-top:12px}.stamp strong{display:block;color:var(--blue);font-size:14px}
+.truths,.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:22px 0}.truth,.card{border:1px solid var(--line);border-radius:6px;padding:15px 18px;background:white;color:var(--muted)}.truth{border-left:3px solid var(--blue)}.truth strong,.card h3{display:block;color:var(--ink);font-size:16px;margin:0 0 6px}
+.workbench{background:white;border:1px solid #ccc;border-radius:8px;overflow:hidden;box-shadow:0 2px 8px #0000000a}.workbench:fullscreen{overflow:auto;background:var(--bg);padding:16px}
+.toolbar,.controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px 20px}.toolbar{justify-content:space-between;border-bottom:1px solid var(--line)}
+.tabs,.tools{display:flex;gap:6px;flex-wrap:wrap;align-items:center}button,input,select{font:inherit}button,select{background:white;border:1px solid #bdbdbd;border-bottom-color:#999;border-radius:4px;padding:8px 12px;color:var(--ink)}button{cursor:pointer}button:hover,select:hover{background:#f0f0f0}button:disabled{opacity:.5;cursor:default}button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
+button.primary{color:white;background:var(--blue);border-color:var(--blue);font-weight:600}.tabs button{border-color:transparent;font-weight:600}.tabs button[aria-pressed=true]{color:#0f548c;background:#eff6fc;box-shadow:inset 0 -3px var(--blue)}
+.hint{font-size:12px;color:var(--muted);padding:9px 20px;margin:0}.stage{overflow:auto;max-height:840px;scrollbar-color:#bbb #fafafa}.stage svg{display:block;width:100%;min-width:1000px;height:auto}.stage.zoom svg{width:140%;min-width:1400px}
+svg text{font-family:"Segoe UI Variable","Segoe UI",system-ui,sans-serif}.zone{fill:#fafafa;stroke:#bbb;stroke-dasharray:6 6}.zone.cloud{fill:#f0f6fc;stroke:#8fbce1}.zone-label{fill:#424242;font-size:15px;font-weight:600;letter-spacing:.5px}
+.node rect{fill:white;stroke:#999;stroke-width:1.5;rx:7}.node.active rect{fill:#e5f1fb;stroke:var(--blue);stroke-width:3}.node .title{fill:#242424;font-size:19px;font-weight:600}.node .detail{fill:#616161;font-size:14px}.node .icon{fill:#0f6cbd;font-size:12px;font-weight:600;letter-spacing:.5px}
+.edge{fill:none;stroke:#9b9b9b;stroke-width:1.8;marker-end:url(#arrow)}.edge.async{stroke:var(--purple);stroke-dasharray:6 6}.active-edge{fill:none;stroke:var(--blue);stroke-width:4;marker-end:url(#active-arrow)}.active-edge.async{stroke:var(--purple);marker-end:url(#async-arrow)}.packet circle{fill:var(--blue);stroke:white;stroke-width:3}.packet.async circle{fill:var(--purple)}.packet text{fill:white;font-size:12px;font-weight:700;text-anchor:middle;dominant-baseline:central}
+.diagram-note{fill:#616161;font-size:14px}.route-label{fill:#242424;font-size:14px;font-weight:600;paint-order:stroke;stroke:white;stroke-width:5px;stroke-linejoin:round}.life{stroke:#aaa;stroke-dasharray:4 7}.seq-label{font-size:15px;fill:#242424;paint-order:stroke;stroke:white;stroke-width:5px}.seq-row{fill:#fff}.seq-row.active{fill:#e5f1fb}.seq-head{font-size:13px;font-weight:600;fill:#0f548c}.gate{cursor:pointer}.gate:focus-visible rect{stroke:#0f6cbd;stroke-width:4}
+.legend{border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:10px 20px;font-size:12px;color:var(--muted);display:flex;gap:18px;flex-wrap:wrap}.legend span{display:inline-flex;align-items:center;gap:7px}.swatch{width:28px;border-top:3px solid var(--blue)}.swatch.async{border-color:var(--purple);border-top-style:dashed}
+.routing{padding:10px 20px;background:#eff6fc;border-left:3px solid var(--blue);color:#244b6b;font-size:13px}.controls label{font-size:13px}.controls select{max-width:100%}.check{display:inline-flex;align-items:center;gap:6px;font-size:13px}.check input{width:16px;height:16px;accent-color:var(--blue)}.spacer{flex:1}
+.seek-row{display:flex;gap:12px;align-items:center;padding:0 20px 10px}.seek-row label{font-size:12px;white-space:nowrap}#seek{width:100%;accent-color:var(--blue)}#position{font-size:12px;min-width:90px;text-align:right;font-variant-numeric:tabular-nums}
+.step-nav{display:flex;flex-wrap:wrap;gap:5px;padding:0 20px 17px}.step-nav button{padding:0;width:30px;height:30px;font-size:12px}.step-nav button[aria-current=step]{background:var(--blue);color:white;border-color:var(--blue)}
+.narration{display:grid;grid-template-columns:1.55fr 1fr;gap:25px;border-top:1px solid var(--line);background:#fafafa;padding:24px 26px;min-height:250px}.narration h2{font-size:25px;line-height:1.3;margin:5px 0 10px}.narration p{color:#424242}.payload{border:1px solid var(--line);border-left:3px solid var(--blue);border-radius:6px;background:white;padding:15px 18px}.payload strong{font-size:12px;text-transform:uppercase;letter-spacing:.05em}.payload p{margin:8px 0 0;font-size:14px}
+.card.warning{background:#fffaf5;border-color:#d6b090}.card.warning h3{color:var(--gold)}.card p{font-size:14px;margin:0}
+details{padding:16px 20px;border:1px solid var(--line);border-radius:8px;background:white;margin:14px 0}summary{cursor:pointer;font-weight:600}.table-scroll{overflow:auto}table{border-collapse:collapse;width:100%;font-size:13px;margin-top:14px}th,td{text-align:left;vertical-align:top;padding:11px 12px;border-bottom:1px solid var(--line)}th{background:#fafafa;font-weight:600}td{color:#424242}td:first-child{min-width:145px}code{background:#eff6fc;color:#0f548c;padding:2px 4px;border-radius:3px;overflow-wrap:anywhere}
+.callout{border-left:3px solid #8a5100;padding:12px 18px;background:#fffaf5;font-size:13px;margin-top:20px}.status{color:#b10e1c;font-size:13px;padding:0 20px}.status:empty{display:none}footer{font-size:12px;color:var(--muted);margin-top:24px}.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}
+@media(max-width:900px){main{padding:22px 16px 40px}.stamp{display:none}.narration{grid-template-columns:1fr;gap:12px}.cards{grid-template-columns:1fr}.toolbar,.controls{padding:12px}.hint{padding:9px 12px}.truth{padding:12px;font-size:13px}.truth strong{font-size:14px}.spacer{display:none}#jump{max-width:270px}.table-scroll table{min-width:740px}}
+@media(max-width:520px){.truths{grid-template-columns:1fr}.truth strong{display:inline;margin-right:5px}.tabs button{padding:7px 9px;font-size:13px}.narration{padding:20px 16px}.narration h2{font-size:22px}.stage{max-height:490px}.tools{gap:7px}.controls{gap:8px}.seek-row{padding-left:12px;padding-right:12px}.step-nav{padding-left:12px;padding-right:12px}.routing{padding:10px 12px}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}@media print{main{padding:0}.toolbar,.controls,.seek-row,.step-nav{display:none}.stage{max-height:none;overflow:visible}.stage svg{min-width:0}.narration{display:block}.cards{display:block}.card{margin:10px 0}.workbench{break-inside:avoid}}
+</style>
+</head>
+<body>
+<main>
+<header><div><div class="eyebrow">Architecture in motion / Technical training</div><h1>Intune hybrid Autopilot.<br><span>From OOBE to ready for work.</span></h1><p class="sub">Follow a classic Windows Autopilot user-driven deployment across Intune, on-premises Active Directory and Microsoft Entra ID. Two identity operations. One managed Windows device.</p><span class="badge">User-driven hybrid Microsoft Entra join</span><span class="badge">Intune + AD DS</span><span class="badge">Not Autopilot device preparation</span></div><div class="stamp"><strong>24 deployment beats</strong>3 synchronized views<br>Engineer training<br>Offline-ready / no dependencies</div></header>
+<section class="truths" aria-label="Three essential facts">
+<div class="truth"><strong>01 / ODJ joins AD DS.</strong>The connector creates the computer account. Windows applies the offline domain join blob.</div>
+<div class="truth"><strong>02 / Hybrid registration is separate.</strong>Entra Connect sync and device registration are asynchronous, not a second ODJ.</div>
+<div class="truth"><strong>03 / First sign-in still needs a DC.</strong>Corporate connectivity or a supported pre-logon VPN. Skipping the check is not skipping the requirement.</div>
+</section>
+<section class="workbench" id="workbench" aria-label="Interactive hybrid Autopilot trainer">
+<div class="toolbar"><div class="tabs" role="group" aria-label="Diagram view"><button data-view="architecture" aria-pressed="true">01 Architecture</button><button data-view="deployment" aria-pressed="false">02 Deployment</button><button data-view="troubleshooting" aria-pressed="false">03 Troubleshooting</button></div><div class="tools"><label class="sr-only" for="network">Device connectivity</label><select id="network"><option value="corporate">Corporate network</option><option value="vpn">Remote + pre-logon VPN</option></select><button id="zoom" aria-pressed="false">Zoom +</button><button id="fullscreen">Fullscreen</button></div></div>
+<p class="hint" id="view-hint"></p>
+<div class="stage" id="stage" tabindex="0" aria-label="Scrollable diagram. Scroll horizontally on smaller screens."></div>
+<div class="legend"><span><i class="swatch"></i>Active exchange / endpoints</span><span><i class="swatch async"></i>Asynchronous hybrid identity lane</span><span>Numbers are training beats, not protocol fields or elapsed time.</span></div>
+<div class="routing" id="routing"></div>
+<div class="controls"><button id="play" class="primary" aria-label="Play animation">Play</button><button id="prev" aria-label="Previous step">Previous</button><button id="next" aria-label="Next step">Next</button><button id="replay">Replay</button><label for="speed">Speed</label><select id="speed"><option value=".5">0.5x</option><option value="1" selected>1x</option><option value="1.5">1.5x</option><option value="2">2x</option><option value="4">4x</option></select><label class="check"><input id="reduce" type="checkbox">Reduced motion</label><div class="spacer"></div><label class="sr-only" for="jump">Jump to step</label><select id="jump"></select></div>
+<div class="seek-row"><label for="seek">Seek</label><input id="seek" type="range" min="0" max="2399" step="1" value="0" aria-valuetext="Step 1 of 24"><output id="position" for="seek">1 / 24</output></div>
+<div class="step-nav" id="step-nav" role="group" aria-label="Choose a deployment beat"></div>
+<div id="status" class="status" role="status"></div>
+<div class="narration" aria-live="polite" aria-atomic="true"><div><div class="meta" id="step-meta"></div><h2 id="step-title"></h2><p id="step-text"></p><p id="step-route"></p></div><aside class="payload"><strong>Inside this exchange</strong><p id="step-payload"></p><strong id="check-label">Checkpoint</strong><p id="step-check"></p></aside></div>
+</section>
+<section class="cards" aria-label="Operational distinctions">
+<article class="card"><h3>The connector is not an MDM gateway.</h3><p>The device enrolls and checks in with Intune directly. The on-premises connector initiates outbound cloud communication to retrieve ODJ work and return results; there is no unsolicited inbound Internet connection to its server.</p></article>
+<article class="card"><h3>One device, different records.</h3><p>The Autopilot registration, Intune managed-device record, AD DS computer account and Entra device objects are not interchangeable. An Autopilot-associated Entra object can coexist with the synchronized hybrid object.</p></article>
+<article class="card warning"><h3>Hybrid is an existing-dependency path.</h3><p>For new deployments, prefer cloud-native Microsoft Entra join. This trainer explains the classic hybrid scenario for organizations that still require AD DS. It does not describe Autopilot device preparation or pre-provisioning.</p></article>
+</section>
+<details open><summary>Prepare the environment before opening the box</summary><div class="table-scroll"><table><thead><tr><th>Prepare</th><th>Required configuration and boundary</th></tr></thead><tbody>
+<tr><td>Platform + licensing</td><td>Use a currently supported Windows edition and release that supports Autopilot, typically Windows 11 Pro, Enterprise or Education, not Home. Assign the enrolling user the required Intune and Microsoft Entra ID P1/P2 entitlements or a qualifying suite; include the user in automatic MDM enrollment scope. Check enrollment restrictions, device limits and Conditional Access without creating a circular dependency on an already compliant device.</td></tr>
+<tr><td>Hybrid identity</td><td>Configure Microsoft Entra Connect Sync for hybrid join, include the target computer OU in sync scope, and configure tenant discovery through the service connection point (or supported targeted configuration). Match the verified user UPN and chosen authentication design. The sync server and the Intune Connector are different roles.</td></tr>
+<tr><td>Current Intune Connector</td><td>Use the supported updated connector on a domain-joined Windows Server with required .NET and Internet/DC access. Versions earlier than 6.2501.2000.5 cannot process enrollments; this is a retirement boundary, not a recommended pinned build. Use the latest supported release. One connector supports its own domain; add same-domain connector servers for availability.</td></tr>
+<tr><td>Least-privilege MSA</td><td>The updated connector normally creates an MSA named <code>msaODJ#####</code>. Installation/configuration needs appropriate rights to create the MSA; the MSA needs delegated <strong>Create Computer objects</strong> on the actual target OU/container. Include the intended OUs in the connector enrollment wizard configuration; if automatic delegation did not occur, have an authorized AD administrator apply it. Do not copy legacy instructions that delegate only to the server computer account, make the MSA a Domain Admin, or globally raise machine-account quota.</td></tr>
+<tr><td>Autopilot registration</td><td>Register the device through the OEM/reseller or an authorized hardware-hash import. Confirm the right tenant, group membership and deployment profile <strong>Assigned</strong> status before OOBE. Merely importing a device is not Intune enrollment and is not proof of hybrid join.</td></tr>
+<tr><td>Three different profiles</td><td>Assign a <strong>user-driven / Microsoft Entra hybrid joined</strong> Autopilot deployment profile; an appropriate <strong>ESP</strong> profile; and a Windows <strong>Domain join</strong> configuration profile. The last contains the AD domain FQDN, valid OU distinguished name and computer-name prefix. These settings are not all in the Autopilot profile.</td></tr>
+<tr><td>Domain join profile</td><td>Example only: domain <code>corp.contoso.com</code>, OU <code>OU=Autopilot,DC=corp,DC=contoso,DC=com</code>, prefix <code>HYB-</code>. The remaining name is randomized to fit the 15-character computer-name limit; this field does not support <code>%SERIAL%</code> or <code>%RAND:x%</code>. Leave OU blank for the default Computers container; do not enter <code>CN=Computers,...</code>. Avoid conflicting domain join assignments. The deployment tutorial recommends All devices for this profile, including existing-device redeployment scenarios; use intentional targeting/exclusions for your environment.</td></tr>
+<tr><td>Network + VPN</td><td>Provide current Autopilot, Entra, Intune and content endpoints, DNS and correct time. Connector-to-DC requires normal AD client connectivity, not HTTPS alone. Remote devices require a supported VPN available before first domain sign-in, with device-context prerequisites deployed during Device ESP. A VPN that needs a user certificate or post-sign-in Store plug-in cannot bootstrap first sign-in. Test internal deployment before introducing VPN.</td></tr>
+<tr><td>Apps + ESP</td><td>Keep blocking apps deliberate and reliable; validate install context, dependencies, detection, restart behavior and timeouts. Device preparation and Device setup form Device ESP; Account setup is User ESP. ESP is not a universal proof that every future policy or compliance evaluation has completed. Deploy the Configuration Manager client after this Autopilot provisioning flow if co-management is required.</td></tr>
+</tbody></table></div></details>
+<details><summary>Which record or state are you looking at?</summary><div class="table-scroll"><table><thead><tr><th>Record / state</th><th>Meaning</th><th>Does not prove</th></tr></thead><tbody>
+<tr><td>Windows Autopilot device</td><td>Hardware registered to a tenant with a deployment-profile association.</td><td>MDM enrollment, AD domain join or completed hybrid registration.</td></tr>
+<tr><td>Autopilot-associated Entra device</td><td>Directory object used in the Autopilot registration/targeting lifecycle.</td><td>That this is the final synchronized hybrid identity. Two Entra entries can be expected in this scenario.</td></tr>
+<tr><td>Intune managed device</td><td>MDM management record, enrollment and check-in/reporting state.</td><td>Healthy AD secure channel or successful Entra device authentication.</td></tr>
+<tr><td>AD DS computer</td><td>Account created in the target domain/OU by the connector; used by domain-joined Windows.</td><td>Entra synchronization or device registration completion.</td></tr>
+<tr><td>Synchronized Entra hybrid object</td><td>Computer identity synchronized by Entra Connect; registration can initially be Pending.</td><td>Client registration has finished merely because the object exists.</td></tr>
+<tr><td>Healthy client hybrid state</td><td><code>DomainJoined : YES</code> and <code>AzureAdJoined : YES</code> in <code>dsregcmd /status</code>, correlated to the correct tenant/device and enabled cloud object.</td><td>All apps installed, compliance granted or every user's PRT present. Check <code>AzureAdPrt</code> in the signed-in user's context separately.</td></tr>
+</tbody></table></div></details>
+<details open><summary>Operational troubleshooting: locate the failing boundary</summary><div class="table-scroll"><table><thead><tr><th>Symptom</th><th>Check next</th><th>Evidence</th></tr></thead><tbody>
+<tr><td>No organization-branded OOBE</td><td>Correct tenant/hardware registration, group evaluation, profile Assigned status, Internet DNS/time and deployment-service reachability. Branding alone is not success.</td><td>ModernDeployment-Diagnostics-Provider / Autopilot event log; profile diagnostics under <code>HKLM\SOFTWARE\Microsoft\Provisioning\Diagnostics\Autopilot</code>.</td></tr>
+<tr><td>Authentication / enrollment blocked</td><td>User Intune and Entra entitlements, automatic MDM scope, Windows enrollment restrictions/limits and Conditional Access. Distinguish Entra cloud credentials from later domain credentials.</td><td>Entra sign-in logs and Intune enrollment failures; DeviceManagement-Enterprise-Diagnostics-Provider / Admin.</td></tr>
+<tr><td>ODJ request / computer creation fails</td><td>Connector active status and supported build, domain match, service identity, exact OU DN, delegated MSA rights, duplicate-name conflicts and DC reachability. <code>0x80070774</code> can involve connector/domain mismatch; it is not a unique diagnosis.</td><td>Applications and Services Logs / Microsoft / Intune / ODJConnectorService; connector enrollment UI log <code>ODJConnectorUI.log</code>. Correlate timestamps and request identifiers.</td></tr>
+<tr><td>Restarted, but domain sign-in fails</td><td>DC DNS and network access, computer account/secure channel, correct domain credentials and time. Offsite: verify sign-in-screen VPN and device certificate/configuration dependencies. Skip domain connectivity check only changes the deployment check.</td><td><code>ipconfig /all</code>, <code>nltest /dsgetdc:corp.contoso.com</code>, <code>C:\Windows\debug\NetSetup.log</code>, VPN client logs. Replace the example domain.</td></tr>
+<tr><td>Domain joined, AzureAdJoined NO</td><td>Target OU sync scope, Entra Connect health, SCP tenant discovery, device-registration endpoints under SYSTEM context, Automatic-Device-Join task and registration errors. In a managed-domain sync-join flow, the device writes its initial certificate to AD before the next relevant sync.</td><td><code>dsregcmd /status</code>; User Device Registration / Admin; Entra device Pending state; Entra Connect synchronization results. Do not immediately delete apparently duplicate directory objects.</td></tr>
+<tr><td>ESP hangs / app fails / desktop not ready</td><td>Identify Device preparation vs Device setup vs Account setup. Inspect the blocking app, detection rule, install context, return/restart codes and timeout. Hybrid identity delay can overlap User ESP; not every delay is an app issue.</td><td>ESP diagnostics when enabled; MDM diagnostic report; <code>C:\ProgramData\Microsoft\IntuneManagementExtension\Logs</code> for Win32 management. Treat collected logs as sensitive.</td></tr>
+</tbody></table></div></details>
+<div class="callout"><strong>Timing is conceptual, not a stopwatch.</strong> Beats 19-21 magnify the managed-domain sync-join branch. Domain join, device registration retries, Entra Connect synchronization, sign-in and ESP can overlap. Federated identity can use a different authentication path. Do not infer a guaranteed ordering, fixed wait time, or success from a moving packet.</div>
+<footer>Classic user-driven hybrid Autopilot training / Open this HTML directly in a modern browser. All visuals and controls are local. Space toggles playback when the diagram area has focus; Left/Right moves between beats. Native controls keep their normal keyboard behavior.</footer>
+</main>
+<script>
+'use strict';
+const steps=[
+{phase:'Prepare',title:'License the user and enable automatic enrollment',from:'entra',to:'intune',text:'Assign the required Intune and Entra entitlements. Include the enrolling user in the MDM user scope and allow Windows enrollment.',payload:'User eligibility + automatic MDM enrollment configuration. This is tenant preparation, not a device network packet.',check:'Check licensing, enrollment restrictions, device limits and Conditional Access prerequisites.',gate:0},
+{phase:'Prepare',title:'Configure hybrid identity and OU synchronization',from:'ad',to:'sync',text:'Configure hybrid join discovery and Entra Connect Sync. Include the target computer OU and verify identity synchronization and the chosen authentication design.',payload:'SCP / tenant discovery + directory synchronization configuration. Entra Connect is not the ODJ connector.',check:'Target domain and OU are in scope. User UPN and tenant identity configuration are correct.',gate:0},
+{phase:'Prepare',title:'Install the updated connector and delegate to its MSA',from:'connector',to:'ad',text:'Enroll a supported updated Intune Connector for AD. Delegate computer-object creation to its managed service account on the actual target OU or container.',payload:'Default updated-connector identity: msaODJ#####. Setup administrator and connector runtime identity are different.',check:'Connector Active; supported build; outbound cloud and domain/DC access; MSA rights, not just legacy server-account rights.',gate:2},
+{phase:'Prepare',title:'Register the hardware and wait for profile assignment',from:'intune',to:'autopilot',text:'OEM/reseller registration or an authorized hardware-hash import associates the device with your tenant. Target the device group and wait for the Autopilot deployment profile to be Assigned.',payload:'Autopilot inventory + associated directory targeting object. The device is not yet enrolled in Intune.',check:'Correct tenant, group evaluation, user-driven hybrid profile, Assigned status before OOBE.',gate:0},
+{phase:'Prepare',title:'Assign Domain join, ESP, device apps and policies',from:'intune',to:'device',text:'Provide the separate Domain join configuration profile, ESP settings and required device applications. For remote deployment include a supported pre-logon VPN and its device-context prerequisites.',payload:'AD FQDN + OU distinguished name + computer-name prefix. This beat represents assignment, not delivery to an offline device.',check:'No conflicting profiles. OU delegation matches the profile. Remote mode uses Skip domain connectivity check and a usable VPN.',gate:0},
+{phase:'OOBE',title:'Connect to the Internet and discover Autopilot',from:'device',to:'autopilot',text:'Windows starts OOBE, connects to a network and contacts the Autopilot deployment service to identify the tenant and assigned deployment experience.',payload:'Device identification and deployment-profile discovery. Autopilot is not a Windows imaging server.',check:'Supported Windows edition/release, network access, DNS, time and registration.',gate:0},
+{phase:'OOBE',title:'Receive the user-driven hybrid deployment profile',from:'autopilot',to:'device',text:'The service returns the assigned profile. Windows uses the tenant and OOBE settings for the organization-branded experience and hybrid join scenario.',payload:'Deployment experience and tenant settings, including the configured connectivity-check behavior.',check:'A branded sign-in page is evidence of discovery, not proof of enrollment or completed hybrid join.',gate:0},
+{phase:'OOBE',title:'Authenticate with Microsoft Entra credentials',from:'device',to:'entra',text:'The user signs in to the cloud tenant and completes any required MFA or allowed authentication prompts. This is not the later Windows domain sign-in.',payload:'Cloud identity authentication. Federation and Conditional Access can change the prompt experience.',check:'Use Microsoft Entra credentials here; inspect sign-in errors and avoid enrollment/compliance circular dependencies.',gate:1},
+{phase:'Device ESP',title:'Enroll the device with Intune',from:'device',to:'intune',text:'Automatic MDM enrollment establishes management with Intune. The Intune managed-device record is distinct from Autopilot inventory and the future AD computer account.',payload:'MDM enrollment and management channel. Do not substitute the generic Entra-join timeline for this hybrid flow.',check:'Successful Intune enrollment and the expected tenant/management record.',gate:1},
+{phase:'Device ESP / Device preparation',title:'Prepare management and provisioning tracking',from:'intune',to:'device',text:'ESP tracks provisioning readiness and management preparation. Required management components are prepared as applicable before device-targeted setup can complete.',payload:'Device preparation is the first ESP phase. ESP display and blocking behavior depend on its assigned settings.',check:'Use the actual ESP phase and details when diagnosing; this is not yet Account setup.',gate:5},
+{phase:'Device ESP / Domain join',title:'Submit the offline domain join work to Intune',from:'device',to:'intune',text:'Windows receives the applicable Domain join settings through management and initiates the ODJ provisioning request. The cloud holds the work for the domain connector.',payload:'Conceptual ODJ request: target domain, OU and computer-name policy from the Domain join profile.',check:'Profile applicability and connector domain agree. No direct device-to-connector enrollment route is required.',gate:2},
+{phase:'Device ESP / Domain join',title:'Connector retrieves the queued ODJ request',from:'intune',to:'connector',text:'The on-premises connector retrieves work through its outbound-initiated cloud connection. The arrow shows the request payload returning to that connector, not an inbound firewall session.',payload:'Logical cloud-to-connector payload delivery over connector-initiated outbound communication.',check:'Do not publish the connector to the Internet. Check its active status, outbound endpoints and service logs.',gate:2},
+{phase:'Device ESP / Domain join',title:'Create the AD computer account and provision ODJ',from:'connector',to:'ad',text:'Using its delegated service identity, the connector provisions the computer account in the requested AD domain/OU and obtains the offline domain join data.',payload:'AD DS computer object + domain-join provisioning material. End users do not need AD domain-join rights for this operation.',check:'MSA can create computer objects in this exact OU; connector belongs to the target domain; DC reachable.',gate:2},
+{phase:'Device ESP / Domain join',title:'Return the ODJ provisioning result to the connector',from:'ad',to:'connector',text:'The domain-join provisioning operation returns the data needed by Windows to establish its domain membership offline. AD DS does not issue the Entra device registration certificate.',payload:'ODJ provisioning blob. Treat it as sensitive domain-join material, not a reusable enrollment token.',check:'Computer account exists in the intended OU and provisioning completed without an AD error.',gate:2},
+{phase:'Device ESP / Domain join',title:'Upload the ODJ result to Intune',from:'connector',to:'intune',text:'The connector returns the provisioning result to the cloud using outbound communication. It does not proxy other device traffic to Intune.',payload:'ODJ result associated with the pending device request. Arrows describe responsibility, not undocumented wire-format details.',check:'Correlate connector request/result timestamps with the requesting device.',gate:2},
+{phase:'Device ESP / Domain join',title:'Deliver and apply the blob, then restart',from:'intune',to:'device',text:'Intune delivers the ODJ data to the managed device. Windows applies it locally and restarts to realize the domain join state.',payload:'Cloud-delivered offline domain join configuration. Offline refers to applying domain-join data, not an Internet-free deployment.',check:'After restart, inspect domain membership. Applying ODJ does not by itself complete Microsoft Entra hybrid registration.',gate:3},
+{phase:'Device ESP / Device setup',title:'Finish required device-context provisioning',from:'intune',to:'device',text:'Device setup tracks applicable policies and blocking device apps. Remote deployment must have its supported VPN client, configuration and device authentication prerequisites ready before first domain sign-in.',payload:'Device-targeted apps / policies, with ESP blocking settings. Some preparation overlaps the earlier ODJ and restart activity.',check:'A user-only VPN or user certificate cannot bootstrap an uncached first domain sign-in.',gate:5},
+{phase:'First domain sign-in',title:'Reach a DC and sign in with domain credentials',from:'device',to:'ad',text:'At Windows sign-in, authenticate using the on-premises domain identity. A new user without cached credentials needs domain-controller reachability through the corporate network or a supported pre-logon VPN.',payload:'AD DNS discovery, secure-channel/domain authentication and domain user sign-in. Cloud sign-in and Windows domain sign-in are separate.',check:'Skip domain connectivity check skips the deployment probe only. It never removes the DC requirement.',gate:3},
+{phase:'Async hybrid lane / Managed-domain example',title:'Discover the tenant and prepare sync-join credentials',from:'device',to:'ad',async:true,text:'The Automatic-Device-Join task discovers the tenant from AD configuration and, for the managed-domain sync-join flow shown here, writes its initial certificate to the AD computer object.',payload:'Initial userCertificate attribute on the computer object. This is not the final Entra-issued device registration certificate.',check:'This retrying task can run after domain join and around sign-in/ESP. The numbered position is not a guaranteed start time.',gate:4},
+{phase:'Async hybrid lane / Managed-domain example',title:'Entra Connect synchronizes the computer identity',from:'sync',to:'entra',async:true,text:'Entra Connect reads the in-scope AD computer and relevant attributes, then synchronizes them to Entra ID. In the managed-domain path, registration waits for the relevant credential data to reach the cloud.',payload:'AD computer identity and registration attributes -> synchronized Entra device object. The object can be Pending until client registration finishes.',check:'The ODJ connector does not perform directory synchronization. Avoid promises of an exact sync delay or immediate completion.',gate:4},
+{phase:'Async hybrid lane / Managed-domain example',title:'Windows completes Entra device registration',from:'device',to:'entra',async:true,text:'The client retries registration with the device registration service and receives its device identity/certificate when the prerequisites are met. Federated designs can use a different authentication path.',payload:'Entra device identity and registration certificate returned to Windows. This is separate from the earlier ODJ provisioning blob.',check:'Confirm DomainJoined YES and AzureAdJoined YES in dsregcmd /status, correct tenant/device, and cloud object health.',gate:4},
+{phase:'User ESP / Account setup',title:'Apply user-targeted apps and settings',from:'intune',to:'device',text:'After domain sign-in, Account setup continues provisioning the user context. Additional cloud sign-in prompts may appear depending on identity configuration; hybrid-registration delays can overlap this phase.',payload:'User-targeted apps / policies and configured ESP tracking. The illustration places the async lane first for teaching, not as a universal barrier before all User ESP work.',check:'Separate app failures from registration delays. ESP completion is not the same as every future compliance decision.',gate:5},
+{phase:'Ready for work',title:'Complete ESP and verify identity and management',from:'device',to:'intune',text:'Finish the configured ESP experience, sign out if prompted, then sign in with domain credentials. Verify actual device identity, management, apps and connectivity rather than relying on a successful-looking portal entry.',payload:'Expected operational state: AD domain joined + Entra hybrid registered + Intune managed. These are three related but distinct checks.',check:'Check dsregcmd, device correlation, recent Intune check-in and app status. Check AzureAdPrt separately in the user context.',gate:5},
+{phase:'Operate',title:'Continue check-ins, policy and compliance evaluation',from:'intune',to:'device',text:'Intune continues managing the device. AD connectivity remains relevant for domain resources, policy, trust and password changes; Entra tokens and compliance are evaluated by their own components.',payload:'Ongoing management and identity operations. Hybrid join does not automatically mean co-management or Configuration Manager enrollment.',check:'Investigate the failing plane: discovery, MDM, ODJ, domain network, hybrid registration, or app/user provisioning.',gate:5}
+];
+const gates=[
+{title:'Discovery + targeting',detail:'No expected OOBE profile',step:5,check:'Check Autopilot registration, correct tenant, group membership, Assigned profile, supported Windows, Internet DNS and time. Inspect the Autopilot event log.'},
+{title:'Cloud sign-in + MDM',detail:'Authentication or enrollment blocked',step:8,check:'Check user license, MDM scope, enrollment restrictions and limits, Conditional Access and sign-in logs. Cloud credentials belong at the OOBE sign-in.'},
+{title:'Connector + ODJ',detail:'No computer account / blob',step:12,check:'Check connector Active status, supported build, target-domain match, exact OU, MSA Create Computer objects permission, DC access and ODJConnectorService logs.'},
+{title:'Domain network + sign-in',detail:'Restarted but cannot sign in',step:17,check:'Check DNS/DC reachability, VPN before sign-in, domain credentials, account/secure channel and NetSetup.log. Skip check does not remove DC access.'},
+{title:'Sync + registration',detail:'DomainJoined YES / AzureAdJoined NO',step:20,check:'Check SCP, target OU sync scope, Entra Connect results, device-registration reachability under SYSTEM, Automatic-Device-Join and User Device Registration logs.'},
+{title:'ESP + apps + user',detail:'Provisioning hangs or apps fail',step:21,check:'Identify the ESP phase and blocking app. Inspect IME/MDM diagnostics, detection rules, dependencies, install context and restart behavior; distinguish async hybrid delays.'}
+];
+const $=id=>document.getElementById(id);
+let index=0,phase=0,playing=false,view='architecture',last=0,zoom=false,raf=0;
+const duration=6500;
+const motionPreference=matchMedia('(prefers-reduced-motion: reduce)');
+$('reduce').checked=motionPreference.matches;
+const defs=`<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#9b9b9b"/></marker><marker id="active-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#0f6cbd"/></marker><marker id="async-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#6b4c9a"/></marker></defs>`;
+const nodes={
+device:{x:45,y:280,w:245,h:105,title:'Windows device',detail:'OOBE / ESP / domain sign-in',icon:'ENDPOINT'},
+autopilot:{x:360,y:75,w:280,h:100,title:'Windows Autopilot',detail:'Hardware + deployment profile',icon:'DEPLOYMENT SERVICE'},
+entra:{x:895,y:75,w:300,h:100,title:'Microsoft Entra ID',detail:'Cloud auth + device registration',icon:'CLOUD IDENTITY'},
+intune:{x:405,y:280,w:300,h:105,title:'Microsoft Intune',detail:'MDM / profiles / apps / ODJ work',icon:'DEVICE MANAGEMENT'},
+connector:{x:405,y:505,w:300,h:105,title:'Intune Connector for AD',detail:'ODJ service + delegated MSA',icon:'ON-PREMISES CONNECTOR'},
+ad:{x:905,y:505,w:290,h:105,title:'AD DS / domain controllers',detail:'Computer account / DNS / sign-in',icon:'ON-PREMISES DIRECTORY'},
+sync:{x:905,y:280,w:290,h:105,title:'Entra Connect Sync',detail:'Computer identity + attributes',icon:'SEPARATE SYNC ROLE'}
+};
+const routes={
+'entra-intune':'M895 125 Q555 125 555 280','ad-sync':'M1050 505 L1050 385','connector-ad':'M705 557 L905 557','intune-autopilot':'M505 280 L505 175','intune-device':'M405 333 L290 333','device-autopilot':'M165 280 Q165 125 360 125','autopilot-device':'M360 145 Q190 145 190 280','device-entra':'M245 280 Q730 200 895 155','device-intune':'M290 310 L405 310','intune-connector':'M525 385 L525 505','ad-connector':'M905 580 L705 580','connector-intune':'M585 505 L585 385','device-ad':'M165 385 L165 650 L1050 650 L1050 610','sync-entra':'M1050 280 L1050 175'
+};
+function pathFor(s){return routes[s.from+'-'+s.to];}
+function nodeMarkup(id){const n=nodes[id],active=[steps[index].from,steps[index].to].includes(id);return `<g class="node${active?' active':''}" data-node="${id}" transform="translate(${n.x} ${n.y})"><rect width="${n.w}" height="${n.h}"/><text class="icon" x="16" y="24">${n.icon}</text><text class="title" x="16" y="52">${n.title}</text><text class="detail" x="16" y="78">${n.detail}</text></g>`;}
+function packetMarkup(){return `<g class="packet${steps[index].async?' async':''}" id="packet" aria-hidden="true"><circle r="16"/><text>${index+1}</text></g>`;}
+function architecture(){
+const s=steps[index],d=pathFor(s);
+return `<svg viewBox="0 0 1280 710" role="img" aria-labelledby="diagram-title diagram-desc">${defs}<title id="diagram-title">Hybrid Autopilot architecture, beat ${index+1}</title><desc id="diagram-desc">Device, Autopilot, Entra ID, Intune, domain connector, AD DS and separate Entra Connect sync. The active arrow is ${nodes[s.from].title} to ${nodes[s.to].title}.</desc><path class="zone cloud" d="M335 30 H1235 V210 H755 V420 H335 Z"/><text class="zone-label" x="355" y="55">MICROSOFT CLOUD</text><rect class="zone" x="335" y="455" width="900" height="225" rx="8"/><text class="zone-label" x="355" y="480">ON-PREMISES / AD DOMAIN</text><rect class="zone" x="865" y="245" width="370" height="170" rx="8"/><text class="diagram-note" x="925" y="406">On-premises sync server</text><text class="diagram-note" x="55" y="250">${$('network').value==='vpn'?'Remote device + pre-logon VPN':'Corporate network / DC access'}</text>
+${['device-autopilot','device-entra','device-intune','intune-connector','connector-ad','ad-sync','sync-entra','device-ad'].map(k=>`<path class="edge${k==='ad-sync'||k==='sync-entra'?' async':''}" d="${routes[k]}"/>`).join('')}
+<path class="active-edge${s.async?' async':''}" id="active-path" d="${d}"/>
+${Object.keys(nodes).map(nodeMarkup).join('')}
+<text class="route-label" x="720" y="437">Connector initiates outbound cloud connection</text><text class="route-label" x="525" y="699">DC reachability: ${$('network').value==='vpn'?'supported VPN before first sign-in':'corporate DNS + domain network'}</text>
+${packetMarkup()}</svg>`;
+}
+const lane={device:100,autopilot:280,entra:460,intune:640,connector:820,ad:1000,sync:1180};
+function deployment(){
+const labels={device:'Windows',autopilot:'Autopilot',entra:'Entra ID',intune:'Intune',connector:'ODJ connector',ad:'AD DS / DC',sync:'Connect Sync'};
+return `<svg viewBox="0 0 1280 1925" role="img" aria-labelledby="diagram-title diagram-desc">${defs}<title id="diagram-title">Twenty-four hybrid Autopilot deployment beats</title><desc id="diagram-desc">A teaching sequence with preparation first, then OOBE and device setup, domain sign-in, an asynchronous managed-domain identity branch and User ESP. It is not a strict protocol trace.</desc>
+${Object.keys(lane).map(k=>`<text class="seq-head" x="${lane[k]}" y="28" text-anchor="middle">${labels[k]}</text><line class="life" x1="${lane[k]}" x2="${lane[k]}" y1="45" y2="1880"/>`).join('')}
+${steps.map((s,i)=>{const y=82+i*75,a=lane[s.from],b=lane[s.to];return `<g><rect class="seq-row${i===index?' active':''}" x="15" y="${y-28}" width="1250" height="65" rx="5"/><text class="seq-label" x="28" y="${y-6}">${i+1}. ${s.title}${s.async?' [asynchronous branch]':''}</text><path class="${i===index?'active-edge':'edge'}${s.async?' async':''}" ${i===index?'id="active-path"':''} d="M${a} ${y+17} L${b} ${y+17}"/></g>`;}).join('')}
+<text class="diagram-note" x="28" y="1910">Beats 19-21 magnify sync-join; retries and synchronization can overlap sign-in and ESP. Lines are logical exchanges.</text>${packetMarkup()}</svg>`;
+}
+function troubleshooting(){
+const g=steps[index].gate;
+return `<svg viewBox="0 0 1280 590" role="img" aria-labelledby="diagram-title diagram-desc">${defs}<title id="diagram-title">Troubleshooting by responsibility boundary</title><desc id="diagram-desc">Six selectable diagnostic gates. Select a gate to jump to the corresponding deployment beat. Current gate: ${gates[g].title}.</desc><text class="zone-label" x="40" y="45">FOLLOW THE FAILING BOUNDARY, NOT JUST THE PORTAL STATUS</text>
+${gates.map((item,i)=>{const x=40+(i%3)*410,y=80+Math.floor(i/3)*205;return `<g class="node gate${i===g?' active':''}" data-gate="${i}" role="button" tabindex="0" aria-label="${item.title}: ${item.detail}" transform="translate(${x} ${y})"><rect width="380" height="145"/><text class="icon" x="20" y="28">0${i+1} / DIAGNOSTIC GATE</text><text class="title" x="20" y="63">${item.title}</text><text class="detail" x="20" y="94">${item.detail}</text><text class="detail" x="20" y="121">Select to inspect the relevant beat</text></g>`;}).join('')}
+<path class="active-edge" id="active-path" d="M60 525 L1220 525"/>${packetMarkup()}<text class="diagram-note" x="40" y="568">Compare the Autopilot, MDM, AD DS and Entra records. Never treat them as one interchangeable object.</text></svg>`;
+}
+function renderDiagram(scroll=false){
+const old=$('stage').scrollTop;
+$('stage').innerHTML=view==='architecture'?architecture():view==='deployment'?deployment():troubleshooting();
+$('stage').scrollTop=old;
+if(view==='deployment'&&scroll){
+const svg=$('stage').querySelector('svg'),scale=svg.getBoundingClientRect().width/1280;
+$('stage').scrollTop=Math.max(0,(82+index*75)*scale-$('stage').clientHeight*.45);
+}
+if(view==='troubleshooting')$('stage').querySelectorAll('[data-gate]').forEach(el=>{
+const activate=()=>go(gates[Number(el.dataset.gate)].step);
+el.addEventListener('click',activate);el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();activate();}});
+});
+updatePacket();
+}
+function updatePacket(){
+const path=$('active-path'),packet=$('packet');if(!path||!packet)return;
+const t=$('reduce').checked?.5:phase;
+const point=path.getPointAtLength(path.getTotalLength()*Math.min(.97,Math.max(.03,t)));
+packet.setAttribute('transform',`translate(${point.x} ${point.y})`);
+}
+function renderText(){
+const s=steps[index],g=gates[s.gate];
+$('step-meta').textContent=`Beat ${index+1} / ${steps.length} - ${s.phase}`;
+$('step-title').textContent=s.title;$('step-text').textContent=s.text;
+$('step-route').textContent=`Logical direction: ${nodes[s.from].title} -> ${nodes[s.to].title}${index<5?' (configuration / assignment)':''}.`;
+$('step-payload').textContent=s.payload;
+$('check-label').textContent=view==='troubleshooting'?g.title:'Checkpoint';
+$('step-check').textContent=view==='troubleshooting'?g.check:s.check;
+$('jump').value=String(index);$('prev').disabled=index===0;$('next').disabled=index===steps.length-1;
+$('step-nav').querySelectorAll('button').forEach((el,i)=>{if(i===index)el.setAttribute('aria-current','step');else el.removeAttribute('aria-current');});
+$('view-hint').textContent=view==='architecture'?'Boundaries show responsibility, not a mandatory hosting topology. Cloud-to-connector payloads return over an outbound-initiated connection.':view==='deployment'?'Scroll to inspect the sequence. Preparation beats are administrative configuration, not wire traffic. The purple hybrid identity branch can overlap sign-in and ESP.':'Select a diagnostic gate to inspect a relevant beat. Detailed operational checks remain below the trainer.';
+$('routing').textContent=$('network').value==='vpn'?'Remote scenario: enable Skip domain connectivity check in the hybrid Autopilot profile. Deploy a supported pre-logon VPN plus device-context prerequisites before first domain sign-in. The device must still reach a DC.':'Corporate scenario: provide Internet access plus AD DNS/DC reachability. The device uses Intune directly; the domain connector and Entra Connect perform separate on-premises jobs.';
+updatePosition();
+}
+function updatePosition(){
+$('seek').value=String(Math.min(2399,Math.floor(index*100+phase*100)));
+$('seek').setAttribute('aria-valuetext',`Step ${index+1} of ${steps.length}: ${steps[index].title}`);
+$('position').textContent=`${index+1} / ${steps.length}`;
+}
+function go(i,p=0){index=Math.max(0,Math.min(steps.length-1,i));phase=p;last=0;renderText();renderDiagram(true);}
+function setPlaying(value){
+playing=value;$('play').textContent=value?'Pause':'Play';$('play').setAttribute('aria-label',value?'Pause animation':'Play animation');
+last=0;cancelAnimationFrame(raf);if(value)raf=requestAnimationFrame(tick);
+}
+function tick(now){
+if(!playing)return;
+if(!last)last=now;
+phase+=(now-last)*Number($('speed').value)/duration;last=now;
+if(phase>=1){
+if(index===steps.length-1){phase=.99;setPlaying(false);updatePosition();updatePacket();return;}
+phase-=1;index++;renderText();renderDiagram(true);
+}
+updatePosition();if(!$('reduce').checked)updatePacket();raf=requestAnimationFrame(tick);
+}
+$('jump').innerHTML=steps.map((s,i)=>`<option value="${i}">${String(i+1).padStart(2,'0')} / ${s.title}</option>`).join('');
+$('step-nav').innerHTML=steps.map((s,i)=>`<button title="${s.title}" aria-label="Beat ${i+1}: ${s.title}" data-step="${i}">${i+1}</button>`).join('');
+$('step-nav').addEventListener('click',e=>{const b=e.target.closest('button[data-step]');if(b)go(Number(b.dataset.step));});
+$('play').addEventListener('click',()=>{if(!playing&&index===steps.length-1&&phase>=.99)go(0);setPlaying(!playing);});
+$('prev').addEventListener('click',()=>go(index-1));$('next').addEventListener('click',()=>go(index+1));
+$('replay').addEventListener('click',()=>{go(0);setPlaying(true);});
+$('jump').addEventListener('change',()=>go(Number($('jump').value)));
+$('seek').addEventListener('input',()=>{const v=Number($('seek').value);go(Math.floor(v/100),(v%100)/100);});
+$('reduce').addEventListener('change',updatePacket);
+motionPreference.addEventListener('change',e=>{$('reduce').checked=e.matches;updatePacket();});
+$('speed').addEventListener('change',()=>{last=0;});
+$('network').addEventListener('change',()=>{renderText();renderDiagram();});
+document.querySelectorAll('[data-view]').forEach(el=>el.addEventListener('click',()=>{
+view=el.dataset.view;document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',String(b===el)));
+$('stage').scrollTop=0;renderText();renderDiagram(true);
+}));
+$('zoom').addEventListener('click',()=>{zoom=!zoom;$('stage').classList.toggle('zoom',zoom);$('zoom').setAttribute('aria-pressed',String(zoom));$('zoom').textContent=zoom?'Zoom -':'Zoom +';renderDiagram(true);});
+if(!document.fullscreenEnabled){$('fullscreen').disabled=true;$('fullscreen').title='Fullscreen is unavailable in this browser context.';}
+$('fullscreen').addEventListener('click',async()=>{
+try{if(document.fullscreenElement)await document.exitFullscreen();else await $('workbench').requestFullscreen();$('status').textContent='';}
+catch(error){$('status').textContent=`Fullscreen is unavailable: ${error.message}`;}
+});
+document.addEventListener('fullscreenchange',()=>{$('fullscreen').textContent=document.fullscreenElement?'Exit fullscreen':'Fullscreen';});
+$('stage').addEventListener('keydown',e=>{
+if(e.target!==$('stage'))return;
+if(e.key===' '){e.preventDefault();$('play').click();}
+if(e.key==='ArrowRight'){e.preventDefault();go(index+1);}
+if(e.key==='ArrowLeft'){e.preventDefault();go(index-1);}
+});
+document.addEventListener('visibilitychange',()=>{last=0;});
+renderText();renderDiagram();
+</script>
+</body>
+</html>
