@@ -12,6 +12,7 @@ Each module is one self-contained HTML page. It has no external scripts, fonts o
 | [Autopilot](autopilot/) | The hybrid Microsoft Entra joined Autopilot flow, from OOBE to ready for work | [Live view](https://sudip8981.github.io/learn-intune-visually/autopilot/) |
 | [Windows Update](windows-update/) | Windows Update in Intune and Autopatch, from policy to patched device | [Live view](https://sudip8981.github.io/learn-intune-visually/windows-update/) |
 | [Endpoint Privilege Management](epm/) | Endpoint Privilege Management in Intune: policy deployment, validation and troubleshooting | [Live view](https://sudip8981.github.io/learn-intune-visually/epm/) |
+| [Autopilot device preparation](autopilot-device-prep/) | Windows Autopilot device preparation: configuration, provisioning flow and troubleshooting, compared with classic Autopilot | [Live view](https://sudip8981.github.io/learn-intune-visually/autopilot-device-prep/) |
 
 The landing page is at <https://sudip8981.github.io/learn-intune-visually/>.
 
