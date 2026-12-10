@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Attack surface reduction rules | Architecture, deployment flow, modes and troubleshooting</title>
+<style>
+:root{--bg:#f5f5f5;--panel:#fff;--line:#dedede;--ink:#242424;--muted:#616161;--blue:#0f6cbd;--purple:#6b4c9a;--green:#0b6a0b;--gold:#8a5100;--red:#b10e1c}
+*{box-sizing:border-box}body{margin:0;border-top:4px solid var(--blue);background:var(--bg);color:var(--ink);font:15px/1.6 "Segoe UI Variable","Segoe UI",system-ui,sans-serif}
+main{max-width:1540px;margin:auto;padding:30px 38px 55px}header{display:flex;justify-content:space-between;gap:25px;margin-bottom:22px}
+h1{font-size:clamp(28px,3vw,40px);font-weight:600;line-height:1.2;letter-spacing:-.025em;margin:10px 0 15px}h1 span{color:var(--blue)}h2,h3{font-weight:600}p{margin:0 0 12px}
+.eyebrow,.meta{font-size:12px;letter-spacing:.07em;text-transform:uppercase;font-weight:600;color:var(--blue)}.sub{max-width:940px;color:var(--muted)}
+.badge{display:inline-block;font-size:12px;border:1px solid var(--line);border-radius:4px;background:white;padding:3px 9px;margin:6px 5px 0 0}.stamp{font-size:12px;color:var(--muted);text-align:right;min-width:170px;padding-top:12px}.stamp strong{display:block;color:var(--blue);font-size:14px}
+.truths,.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:22px 0}.truth,.card{border:1px solid var(--line);border-radius:6px;padding:15px 18px;background:white;color:var(--muted)}.truth{border-left:3px solid var(--blue)}.truth strong,.card h3{display:block;color:var(--ink);font-size:16px;margin:0 0 6px}
+.workbench{background:white;border:1px solid #ccc;border-radius:8px;overflow:hidden;box-shadow:0 2px 8px #0000000a}.workbench:fullscreen{overflow:auto;background:var(--bg);padding:16px}
+.toolbar,.controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px 20px}.toolbar{justify-content:space-between;border-bottom:1px solid var(--line)}
+.tabs,.tools{display:flex;gap:6px;flex-wrap:wrap;align-items:center}button,input,select{font:inherit}button,select{background:white;border:1px solid #bdbdbd;border-bottom-color:#999;border-radius:4px;padding:8px 12px;color:var(--ink)}button{cursor:pointer}button:hover,select:hover{background:#f0f0f0}button:disabled{opacity:.5;cursor:default}button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
+button.primary{color:white;background:var(--blue);border-color:var(--blue);font-weight:600}.tabs button{border-color:transparent;font-weight:600}.tabs button[aria-pressed=true]{color:#0f548c;background:#eff6fc;box-shadow:inset 0 -3px var(--blue)}
+.modelabel{font-size:13px;font-weight:600;color:#0f548c}#mode{border-color:var(--blue);font-weight:600;color:#0f548c;background:#eff6fc}
+.modebox{padding:12px 20px;background:#f7f2fd;border-bottom:1px solid #d9c9ee;border-left:3px solid var(--purple);font-size:13px;color:#3d2a5e}.modebox strong{color:#3d2a5e}.modebox ul{margin:6px 0 0;padding-left:20px}.modebox li{margin:2px 0}
+.modebox.classic{background:#fff8ed;border-bottom-color:#e8cfa6;border-left-color:#c27700;color:#5c3a00}.modebox.classic strong{color:#5c3a00}
+.modebox.cm{background:#f3faf3;border-bottom-color:#b7d9b7;border-left-color:var(--green);color:#0a470a}.modebox.cm strong{color:#0a470a}
+.rulebox{display:grid;grid-template-columns:auto 1fr;gap:10px 22px;align-items:start;padding:12px 20px;background:#fafafa;border-bottom:1px solid var(--line);font-size:13px}
+.rulebox .rm-group{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.rulebox .rm-group button{padding:6px 11px;font-size:13px;font-weight:600}.rulebox .rm-group button[aria-pressed=true]{color:white;background:var(--blue);border-color:var(--blue)}
+.rulebox .rm-label{font-weight:600;color:#0f548c;padding-top:7px}.rulebox .rm-info{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.rulebox .rm-info div{border:1px solid var(--line);border-left:3px solid var(--blue);border-radius:6px;background:white;padding:8px 12px;color:#424242}.rulebox .rm-info strong{display:block;font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:#0f548c}
+.tip{font-size:12px;color:var(--muted);padding:9px 20px;margin:0}.stage{overflow:auto;max-height:840px;scrollbar-color:#bbb #fafafa}.stage svg{display:block;width:100%;min-width:1000px;height:auto}.stage.zoom svg{width:140%;min-width:1400px}
+svg text{font-family:"Segoe UI Variable","Segoe UI",system-ui,sans-serif}.zone{fill:#fafafa;stroke:#bbb;stroke-dasharray:6 6}.zone.cloud{fill:#f0f6fc;stroke:#8fbce1}.zone.dev{fill:#f6fbf6;stroke:#8fc08f}.zone-label{fill:#424242;font-size:14px;font-weight:600;letter-spacing:.5px}
+.node rect{fill:white;stroke:#999;stroke-width:1.5;rx:7}.node.active rect{fill:#e5f1fb;stroke:var(--blue);stroke-width:3}.node.dim rect{stroke-dasharray:5 4;fill:#f8f8f8}.node.dim .title,.node.dim .detail{fill:#8a8a8a}.node.hl rect{stroke:var(--purple);stroke-width:3;fill:#f7f2fd}.node.hl.active rect{fill:#e9defa}.node .title{fill:#242424;font-size:18px;font-weight:600}.node .detail{fill:#616161;font-size:13px}.node .icon{fill:#0f6cbd;font-size:11px;font-weight:600;letter-spacing:.5px}.node.hl .icon{fill:#6b4c9a}.node .tag{fill:#6b4c9a;font-size:11px;font-weight:700;text-anchor:end}
+.stage.classic .node.hl rect{stroke:#c27700;fill:#fff8ed}.stage.classic .node.hl.active rect{fill:#fdebc8}.stage.classic .node.hl .icon,.stage.classic .node .tag{fill:#8a5100}
+.stage.cm .node.hl rect{stroke:var(--green);fill:#f3faf3}.stage.cm .node.hl.active rect{fill:#d5ecd5}.stage.cm .node.hl .icon,.stage.cm .node .tag{fill:var(--green)}
+.edge{fill:none;stroke:#b0b0b0;stroke-width:1.6;marker-end:url(#arrow)}.active-edge{fill:none;stroke:var(--blue);stroke-width:4;marker-end:url(#active-arrow)}.active-edge.s{stroke:var(--purple);stroke-dasharray:8 6;marker-end:url(#s-arrow)}.active-edge.c{stroke:var(--green);marker-end:url(#c-arrow)}
+.packet circle{fill:var(--blue);stroke:white;stroke-width:3}.packet.s circle{fill:var(--purple)}.packet.c circle{fill:var(--green)}.packet text{fill:white;font-size:12px;font-weight:700;text-anchor:middle;dominant-baseline:central}
+.diagram-note{fill:#616161;font-size:13px}.ribbon{fill:#3d2a5e;font-size:14px;font-weight:600}.stage.classic .ribbon{fill:#5c3a00}.stage.cm .ribbon{fill:#0a470a}.route-label{fill:#242424;font-size:13px;font-weight:600;paint-order:stroke;stroke:white;stroke-width:5px;stroke-linejoin:round}.life{stroke:#aaa;stroke-dasharray:4 7}.seq-label{font-size:14px;fill:#242424;paint-order:stroke;stroke:white;stroke-width:5px}.seq-row{fill:#fff}.seq-row.active{fill:#e5f1fb}.seq-row.ap{fill:#faf6fe}.seq-row.ap.active{fill:#e9defa}.stage.classic .seq-row.ap{fill:#fff8ed}.stage.classic .seq-row.ap.active{fill:#fdebc8}.stage.cm .seq-row.ap{fill:#f3faf3}.stage.cm .seq-row.ap.active{fill:#d5ecd5}.seq-head{font-size:11px;font-weight:600;fill:#0f548c}.gate{cursor:pointer}.gate:focus-visible rect{stroke:#0f6cbd;stroke-width:4}.collect rect{fill:#fffaf5;stroke:#d6b090}.collect .title{fill:#8a5100}
+.legend{border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:10px 20px;font-size:12px;color:var(--muted);display:flex;gap:18px;flex-wrap:wrap}.legend span{display:inline-flex;align-items:center;gap:7px}.swatch{width:28px;border-top:3px solid var(--blue)}.swatch.s{border-color:var(--purple);border-top-style:dashed}.swatch.c{border-color:var(--green)}
+.routing{padding:10px 20px;background:#eff6fc;border-left:3px solid var(--blue);color:#244b6b;font-size:13px}.controls label{font-size:13px}.controls select{max-width:100%}.check{display:inline-flex;align-items:center;gap:6px;font-size:13px}.check input{width:16px;height:16px;accent-color:var(--blue)}.spacer{flex:1}
+.seek-row{display:flex;gap:12px;align-items:center;padding:0 20px 10px}.seek-row label{font-size:12px;white-space:nowrap}#seek{width:100%;accent-color:var(--blue)}#position{font-size:12px;min-width:90px;text-align:right;font-variant-numeric:tabular-nums}
+.step-nav{display:flex;flex-wrap:wrap;gap:5px;padding:0 20px 17px}.step-nav button{padding:0;width:30px;height:30px;font-size:12px}.step-nav button.ap{border-color:var(--purple);color:#3d2a5e}.step-nav button.ap.cl{border-color:#c27700;color:#5c3a00}.step-nav button.ap.cm{border-color:var(--green);color:#0a470a}.step-nav button[aria-current=step]{background:var(--blue);color:white;border-color:var(--blue)}
+.narration{display:grid;grid-template-columns:1.55fr 1fr;gap:25px;border-top:1px solid var(--line);background:#fafafa;padding:24px 26px;min-height:250px}.narration h2{font-size:25px;line-height:1.3;margin:5px 0 10px}.narration p{color:#424242}.payload{border:1px solid var(--line);border-left:3px solid var(--blue);border-radius:6px;background:white;padding:15px 18px}.payload strong{font-size:12px;text-transform:uppercase;letter-spacing:.05em}.payload p{margin:8px 0 0;font-size:14px}
+.pill{display:inline-block;font-size:11px;letter-spacing:.04em;font-weight:700;border-radius:10px;padding:1px 9px;margin-left:8px;background:#e9defa;color:#3d2a5e;text-transform:uppercase;vertical-align:middle}.pill.cl{background:#fdebc8;color:#5c3a00}.pill.cm{background:#d5ecd5;color:#0a470a}
+.card.warning{background:#fffaf5;border-color:#d6b090}.card.warning h3{color:var(--gold)}.card p{font-size:14px;margin:0}
+details{padding:16px 20px;border:1px solid var(--line);border-radius:8px;background:white;margin:14px 0}summary{cursor:pointer;font-weight:600}.table-scroll{overflow:auto}table{border-collapse:collapse;width:100%;font-size:13px;margin-top:14px}th,td{text-align:left;vertical-align:top;padding:11px 12px;border-bottom:1px solid var(--line)}th{background:#fafafa;font-weight:600}td{color:#424242}td:first-child{min-width:145px}code{background:#eff6fc;color:#0f548c;padding:2px 4px;border-radius:3px;overflow-wrap:anywhere}
+.callout{border-left:3px solid #8a5100;padding:12px 18px;background:#fffaf5;font-size:13px;margin-top:20px}.status{color:#b10e1c;font-size:13px;padding:0 20px}.status:empty{display:none}footer{font-size:12px;color:var(--muted);margin-top:24px}.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}
+@media(max-width:900px){main{padding:22px 16px 40px}.stamp{display:none}.narration{grid-template-columns:1fr;gap:12px}.cards{grid-template-columns:1fr}.toolbar,.controls{padding:12px}.tip,.modebox,.rulebox{padding:9px 12px}.rulebox{grid-template-columns:1fr}.rulebox .rm-label{padding-top:0}.rulebox .rm-info{grid-template-columns:1fr}.truth{padding:12px;font-size:13px}.truth strong{font-size:14px}.spacer{display:none}#jump{max-width:270px}#mode{max-width:100%}.table-scroll table{min-width:740px}}
+@media(max-width:520px){.truths{grid-template-columns:1fr}.truth strong{display:inline;margin-right:5px}.tabs button{padding:7px 9px;font-size:13px}.narration{padding:20px 16px}.narration h2{font-size:22px}.stage{max-height:490px}.tools{gap:7px}.controls{gap:8px}.seek-row{padding-left:12px;padding-right:12px}.step-nav{padding-left:12px;padding-right:12px}.routing{padding:10px 12px}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}@media print{main{padding:0}.toolbar,.controls,.seek-row,.step-nav{display:none}.stage{max-height:none;overflow:visible}.stage svg{min-width:0}.narration{display:block}.cards{display:block}.card{margin:10px 0}.workbench{break-inside:avoid}}
+</style>
+</head>
+<body>
+<main>
+<header><div><div class="eyebrow">Architecture in motion / Technical training</div><h1>Attack surface reduction rules with Intune.<br><span>Deploy, tune and troubleshoot.</span></h1><p class="sub">Follow one ASR policy from the admin's plan, through the Intune service and the chosen management path, to the Defender engine that enforces it on a Windows device. Switch the management path and the rule mode to see how the labels, beats and what the user sees change, then work the troubleshooting gates in order.</p><span class="badge">Block / Audit / Warn</span><span class="badge">Three management paths</span><span class="badge">Conceptual sequence, not a stopwatch</span></div><div class="stamp"><strong>19 steps</strong>per path / 3 synchronized views<br>Engineer training<br>Offline-ready / no dependencies</div></header>
+<section class="truths" aria-label="Three essential facts">
+<div class="truth"><strong>01 / Behaviors, not files.</strong>ASR rules target risky software behaviors: launching executables or scripts that download or run files, obfuscated or suspicious scripts, and things apps do not normally do at work.</div>
+<div class="truth"><strong>02 / Audit first, then enforce.</strong>Keep rules in Audit for about 30 days as a baseline, define exclusions for line-of-business apps, then move to Block or Warn in rings.</div>
+<div class="truth"><strong>03 / Troubleshoot by gate.</strong>Check the prerequisites, platform support and policy source, then the applied values, events and exclusions, and finally the reports.</div>
+</section>
+<section class="workbench" id="workbench" aria-label="Interactive attack surface reduction trainer">
+<div class="toolbar"><div class="tabs" role="group" aria-label="Diagram view"><button data-view="architecture" aria-pressed="true">01 Architecture</button><button data-view="deployment" aria-pressed="false">02 Policy flow</button><button data-view="troubleshooting" aria-pressed="false">03 Troubleshooting</button></div><div class="tools"><label class="modelabel" for="mode">Management path</label><select id="mode"><option value="i">Intune-enrolled device</option><option value="d">Defender for Endpoint-attached device</option><option value="t">Tenant-attached (Configuration Manager) device</option></select><button id="zoom" aria-pressed="false">Zoom +</button><button id="fullscreen">Fullscreen</button></div></div>
+<div class="modebox" id="modebox" aria-live="polite"></div>
+<div class="rulebox" id="rulebox"><span class="rm-label" id="rm-label">Rule mode</span><div class="rm-group" role="group" aria-labelledby="rm-label" id="rm-group"></div><div class="rm-info" id="rm-info" aria-live="polite"></div></div>
+<p class="tip" id="view-note"></p>
+<div class="stage" id="stage" tabindex="0" aria-label="Scrollable diagram. Scroll horizontally on smaller screens."></div>
+<div class="legend"><span><i class="swatch"></i>Admin, service and sync exchanges</span><span><i class="swatch s"></i>Checks and exclusions</span><span><i class="swatch c"></i>On-device processing</span><span>Numbers are teaching steps, not protocol fields or elapsed time.</span></div>
+<div class="routing" id="routing"></div>
+<div class="controls"><button id="play" class="primary" aria-label="Play animation">Play</button><button id="prev" aria-label="Previous step">Previous</button><button id="next" aria-label="Next step">Next</button><button id="replay">Replay</button><label for="speed">Speed</label><select id="speed"><option value=".5">0.5x</option><option value="1" selected>1x</option><option value="1.5">1.5x</option><option value="2">2x</option><option value="4">4x</option></select><label class="check"><input id="reduce" type="checkbox">Reduced motion</label><div class="spacer"></div><label class="sr-only" for="jump">Jump to step</label><select id="jump"></select></div>
+<div class="seek-row"><label for="seek">Seek</label><input id="seek" type="range" min="0" max="100" step="1" value="0"><output id="position" for="seek">1 / 19</output></div>
+<div class="step-nav" id="step-nav" role="group" aria-label="Choose a step"></div>
+<div id="status" class="status" role="status"></div>
+<div class="narration" aria-live="polite" aria-atomic="true"><div><div class="meta" id="step-meta"></div><h2 id="step-title"></h2><p id="step-text"></p><p id="step-route"></p></div><aside class="payload"><strong>Inside this exchange</strong><p id="step-payload"></p><strong id="check-label">Checkpoint</strong><p id="step-check"></p></aside></div>
+</section>
+<section class="cards" aria-label="Key distinctions">
+<article class="card"><h3>What ASR is.</h3><p>Attack surface reduction is an umbrella of Defender endpoint-protection features: ASR rules, hardware-based isolation, application control, exploit protection, network protection, web protection, controlled folder access and the network firewall.</p></article>
+<article class="card"><h3>Behavior examples.</h3><p>An app that normally reads its own folders suddenly touches protected system files: suspicious, so blocked. Malware injecting code into Office processes is stopped by the rule that blocks Office applications from injecting code into other processes. An Office macro calling Win32 APIs is blocked by its own rule.</p></article>
+<article class="card warning"><h3>Conflicts and platforms.</h3><p>The same setting with different values from different policies targeted to one device shows as Conflict. A rule on an unsupported platform shows as Not applicable. Always check the policy source and the supported-platform table.</p></article>
+</section>
+<details open><summary>Prerequisites and support</summary><div class="table-scroll"><table><thead><tr><th>Topic</th><th>What to know</th></tr></thead><tbody>
+<tr><td>Antivirus</td><td>Defender Antivirus must be the primary (active) antivirus.</td></tr>
+<tr><td>Windows client</td><td>Windows 10 and 11, Pro or Enterprise, version 1709 or later.</td></tr>
+<tr><td>Windows Server</td><td>Windows Server 2012 R2, 2016, 2019 and 2022, with the modern unified agent as applicable.</td></tr>
+<tr><td>Deployment methods</td><td>Intune, the Defender portal, Configuration Manager (tenant attach), Group Policy or PowerShell.</td></tr>
+<tr><td>Rule availability</td><td>Not every rule applies to every OS version or management path. Some rules are not available on Server 2016, some are server-only, and some are not available through Configuration Manager. A rule on an unsupported platform shows as Not applicable.</td></tr>
+</tbody></table></div></details>
+<details open><summary>Rule modes and what the user sees</summary><div class="table-scroll"><table><thead><tr><th>Mode</th><th>Value</th><th>Behavior</th><th>User sees</th></tr></thead><tbody>
+<tr><td>Not configured / Disabled</td><td>0</td><td>The rule is not enforced.</td><td>Nothing.</td></tr>
+<tr><td>Block</td><td>1</td><td>The risky behavior is blocked.</td><td>An action blocked notification, for example that a script is blocked by IT policy.</td></tr>
+<tr><td>Audit</td><td>2</td><td>The behavior is allowed and recorded for review.</td><td>Nothing; the app works as usual.</td></tr>
+<tr><td>Warn</td><td>6</td><td>The behavior is blocked with a prompt.</td><td>A notification with OK or Unblock. OK keeps it blocked; Unblock bypasses the block for that item.</td></tr>
+</tbody></table></div><p style="margin-top:12px;font-size:13px">The recommended low-impact rules to enable first: block credential stealing from the Local Security Authority subsystem, block abuse of exploited vulnerable signed drivers, and block persistence through WMI event subscription.</p></details>
+<details open><summary>Policy sources and exclusions</summary><div class="table-scroll"><table><thead><tr><th>Topic</th><th>What to know</th></tr></thead><tbody>
+<tr><td>Sources</td><td>ASR settings can come from a device configuration endpoint protection (exploit guard) profile, an Endpoint security ASR policy, or security baselines.</td></tr>
+<tr><td>Conflict</td><td>Different values for the same setting from different policies targeted to the same device show as Conflict. Avoid it by not targeting conflicting settings to the same group, and always check the policy source.</td></tr>
+<tr><td>Global exclusion</td><td>ASR only exclusions apply to all rules.</td></tr>
+<tr><td>Per-rule exclusion</td><td>Applies to one rule only.</td></tr>
+</tbody></table></div></details>
+<details open><summary>Rollout: plan, test, enable, operationalize</summary><div class="table-scroll"><table><thead><tr><th>Phase</th><th>What to do</th></tr></thead><tbody>
+<tr><td>Plan</td><td>Identify business units, rule champions, line-of-business apps and reporting.</td></tr>
+<tr><td>Test</td><td>Use Audit mode for about 30 days as a baseline, review the reports and define exclusions. When migrating from a non-Defender host intrusion prevention system, keep Audit until ready.</td></tr>
+<tr><td>Enable</td><td>Move problematic rules to Block or Warn in rings. Deploy in phases.</td></tr>
+<tr><td>Operationalize</td><td>Review regularly and hunt on the events.</td></tr>
+</tbody></table></div></details>
+<details open><summary>Reporting and on-device verification</summary><div class="table-scroll"><table><thead><tr><th>Where</th><th>What it shows</th></tr></thead><tbody>
+<tr><td>Defender portal reports</td><td>Reports > Attack surface reduction rules. Detections tab: 30 days, per rule. Configuration tab: per device. Add exclusions from the report.</td></tr>
+<tr><td>Device timeline</td><td>Which rule blocked which process.</td></tr>
+<tr><td>Advanced hunting</td><td>A query on device events where the action type starts with ASR lists rule events for the last 30 days.</td></tr>
+<tr><td>PowerShell</td><td><code>Get-MpPreference</code> shows <code>AttackSurfaceReductionRules_Ids</code> and <code>AttackSurfaceReductionRules_Actions</code>. <code>Add-MpPreference -AttackSurfaceReductionRules_Ids &lt;id&gt; -AttackSurfaceReductionRules_Actions Enabled</code> (or <code>AuditMode</code>) sets a rule directly.</td></tr>
+<tr><td>Registry</td><td>Rule IDs with values 0, 1, 2 or 6 under the Defender policy locations.</td></tr>
+<tr><td>Event Viewer</td><td>The MDM diagnostics provider admin log shows what was configured. Defender Operational log: 5007 settings changed, 1121 rule blocked, 1122 rule audited, 1129 user allowed a blocked operation (Warn mode). Rules appear by ID, not name; the IDs are fixed.</td></tr>
+</tbody></table></div></details>
+<details open><summary>Troubleshooting gates in order</summary><div class="table-scroll"><table><thead><tr><th>Gate</th><th>Check</th></tr></thead><tbody>
+<tr><td>a. Rule and app</td><td>Which rule, and which impacted app? Map the rule ID in the logs to the rule name.</td></tr>
+<tr><td>b. Prerequisites</td><td>Defender Antivirus is primary and active; the OS is supported.</td></tr>
+<tr><td>c. Platform support</td><td>The rule is available on this OS version and management path; otherwise it shows Not applicable.</td></tr>
+<tr><td>d. Policy source</td><td>Which policy the value comes from, and whether sources conflict.</td></tr>
+<tr><td>e. Policy arrived</td><td>Check the path-specific evidence that the policy reached the device.</td></tr>
+<tr><td>f. Applied values</td><td>Get-MpPreference and the registry values (0, 1, 2 or 6).</td></tr>
+<tr><td>g. Events</td><td>5007, 1121, 1122 and 1129 in the Defender Operational log.</td></tr>
+<tr><td>h. Exclusions</td><td>Global versus per-rule exclusions.</td></tr>
+<tr><td>i. Reports and support log</td><td>Defender portal reports and the device timeline; the Defender support log (MPLog) shows which process was blocked by which rule. Process Monitor is a last resort.</td></tr>
+</tbody></table></div></details>
+<details open><summary>Common scenarios and demos</summary><div class="table-scroll"><table><thead><tr><th>Scenario</th><th>Symptom and cause</th><th>Action</th></tr></thead><tbody>
+<tr><td>S1. Not applicable on a Defender-attached server</td><td>The Intune portal says only that the whole policy is not applicable. The Defender sense operational log shows a rule unsupported on that platform, for example a server-only rule on an unsupported server version.</td><td>Set the unsupported rule to Not configured. Always check the supported-platform table.</td></tr>
+<tr><td>S2. One rule Not applicable, protection works</td><td>Block credential stealing from LSASS shows Not applicable when LSA protection (RunAsPPL value 1 or 2) is already enabled by registry or Group Policy; ASR adds nothing.</td><td>Leave it, or manage LSA protection fully from one place.</td></tr>
+<tr><td>S3. Find every unsupported rule</td><td>A script can parse the Defender sense event log for the unsupported-scenario event (ID 2001).</td><td>List all unsupported rules in one go.</td></tr>
+<tr><td>S4. Conflicting policies</td><td>Several sources set the same setting.</td><td>Check the policy source and de-conflict.</td></tr>
+<tr><td>S5. Gather first</td><td>Unclear cause.</td><td>Collect the Defender Antivirus version and mode, deployment method, exclusions, which rule, which impacted app, and what changed after an update.</td></tr>
+<tr><td>S6. Demos</td><td>A blocked script shows Action blocked: this script is blocked by IT policy. An Office macro calling a Win32 API shows Action blocked. A process launch through WMI returns 0 when excluded, or 2 (access denied) when blocked by the rule that blocks process creations from PSExec and WMI commands.</td><td>Use these to confirm the mode and the exclusions.</td></tr>
+</tbody></table></div></details>
+<div class="callout"><strong>Timing is conceptual, not a stopwatch.</strong> Sync, enforcement and reporting depend on connectivity and device state. Steps are logical; a moving packet is never proof of success or a promised delay.</div>
+<footer>Attack surface reduction rules training / Open this HTML directly in a modern browser. All visuals and controls are local. Space toggles playback when the diagram area has focus; Left/Right moves between steps. Check current portal wording in your own tenant.</footer>
+</main>
+<script>
+'use strict';
+/* lane: p admin, service and sync exchange; s checks and exclusions; c on-device processing. m: i Intune-enrolled, d Defender-attached, t tenant-attached */
+const BASE='For each rule choose Not configured, Block, Audit or Warn, and add global (ASR only) or per-rule exclusions as needed. Not every rule applies to every OS version or management path.';
+const RM={
+'0':{name:'Not configured / Disabled (0)',short:'0',node:'Nothing shown',enforce:'The value is 0 or the rule is not configured, so the Defender engine does not enforce this rule. Nothing is blocked or audited for it.',user:'The user sees nothing; the rule does not touch the behavior.',log:'No event for this rule.'},
+'1':{name:'Block (1)',short:'1',node:'Action blocked notice',enforce:'The value is 1. The Defender engine blocks the risky behavior when the rule matches.',user:'The user sees an Action blocked notification, for example that a script is blocked by IT policy, or that an Office macro calling a Win32 API is blocked.',log:'Event 1121: rule blocked.'},
+'2':{name:'Audit (2)',short:'2',node:'Nothing shown, logged',enforce:'The value is 2. The behavior is allowed and only recorded, so it builds the baseline used to find line-of-business apps and define exclusions.',user:'The user sees nothing; the app works as usual.',log:'Event 1122: rule audited.'},
+'6':{name:'Warn (6)',short:'6',node:'OK or Unblock prompt',enforce:'The value is 6. The Defender engine blocks the behavior but lets the user respond to the notification.',user:'The user sees a notification with OK or Unblock. OK keeps it blocked; Unblock bypasses the block for that item.',log:'The block is logged; event 1129 records a user allowing a blocked operation.'}
+};
+const steps=[
+{id:'plan',m:'idt',lane:'p',from:'admin',to:'groups',gate:0,phase:'Plan',title:'Plan the rollout',text:'Identify the business units, the rule champions, the line-of-business apps and how reporting will work. Plan to deploy in phases.',payload:'A rollout plan: who is in each ring, which apps matter, which reports to watch.',check:'Know which line-of-business apps could trigger a rule before enabling anything.'},
+{id:'create',m:'idt',lane:'p',from:'admin',to:'policy',gate:0,phase:'Policy',title:{i:'Admin creates the ASR policy',d:'Admin creates the ASR policy in Intune',t:'Admin creates the ASR policy in the Intune admin center'},text:{i:'In the Intune admin center create an Endpoint security > Attack surface reduction policy. '+BASE,d:'In the Intune admin center create an Endpoint security > Attack surface reduction policy for Defender-attached devices. '+BASE,t:'For tenant-attached devices the policy is created in the Intune admin center and later appears on the Configuration Manager console. '+BASE+' Some rules are not available through Configuration Manager.'},payload:'Per-rule mode (Not configured, Block, Audit, Warn) and exclusions.',check:'Start new rules in Audit mode.'},
+{id:'svc',m:'idt',lane:'p',from:'policy',to:'intune',gate:0,phase:'Service',title:'Intune service stores the policy',text:'The Intune service stores the policy and keeps it ready for the targeted devices.',payload:'The stored policy definition.',check:'The policy shows in the admin center with its assignment status.'},
+{id:'assign',m:'idt',lane:'p',from:'intune',to:'groups',gate:3,phase:'Assign',title:'Policy is assigned to groups',text:'Assign the policy to groups. Use rings so a rule can reach a small group before everyone.',payload:'Group assignments, ideally by ring.',check:'Do not target conflicting settings to the same group.'},
+{id:'sources',m:'idt',lane:'s',from:'groups',to:'sources',gate:3,phase:'Sources',title:'Policy sources are checked for conflicts',text:'ASR settings can come from several places: a device configuration endpoint protection (exploit guard) profile, an Endpoint security ASR policy, and security baselines. Different values for the same setting from different policies targeted to the same device show as Conflict.',payload:'The set of policies that touch the same ASR settings on a device.',check:'Always check the policy source before changing a value.'},
+{id:'syncI',m:'i',lane:'p',from:'intune',to:'chan',gate:4,phase:'Sync',title:'Device MDM client syncs over HTTPS',text:'The device MDM client syncs with the Intune service over HTTPS and receives the ASR policy.',payload:'The ASR policy settings for this device.',check:'Check the MDM diagnostics provider admin log to see what was configured.'},
+{id:'syncB',m:'dt',lane:'p',from:'intune',to:'chan',gate:4,phase:'Sync',title:{d:'Defender agent syncs the policy',t:'Policy appears in Configuration Manager'},text:{d:'For Defender-attached devices, a Defender agent syncs policies between the Intune and Defender portals so the policy can reach the device.',t:'For tenant-attached devices the policy created in the Intune admin center appears on the Configuration Manager console, under an Intune-prefixed policy name.'},payload:{d:'Policy synced between the Intune and Defender portals.',t:'The policy as seen by Configuration Manager.'},check:{d:'Collect a client diagnostic bundle if the policy does not arrive.',t:'Look for the Intune-prefixed policy name on the console.'}},
+{id:'syncC',m:'dt',lane:'p',from:'chan',to:'client',gate:4,phase:'Sync',title:{d:'Device receives the synced policy',t:'Settings agent processes the policy'},text:{d:'The device receives the policy synced by the Defender agent.',t:'The Configuration Manager client settings agent processes the policy on the device.'},payload:{d:'The ASR policy delivered to the device.',t:'The policy as processed by the settings agent.'},check:{d:'Inspect the security management configuration and the registry-policy JSON files in the diagnostic bundle.',t:'Check the Configuration Manager settings agent log on the client.'}},
+{id:'csp',m:'i',lane:'c',from:'client',to:'csp',gate:4,phase:'Device',title:'Policy CSP writes the values',text:'The Policy configuration service provider (CSP) on the device receives the settings and writes them to the device policy store and registry.',payload:'ASR rule IDs with their mode values.',check:'The MDM diagnostics provider admin log lists what was configured.'},
+{id:'store',m:'idt',lane:'c',from:{i:'csp',d:'client',t:'client'},to:'store',gate:5,phase:'Device',title:'Values land in the device policy store',text:'The rule IDs and their mode values (0, 1, 2 or 6) are in the device policy store and registry. Rules appear by ID, not name, and the IDs are fixed.',payload:'Rule IDs with values 0, 1, 2 or 6 under the Defender policy locations.',check:'Compare Get-MpPreference output (rule IDs and actions) with the registry values.'},
+{id:'prereq',m:'idt',lane:'s',from:'av',to:'engine',gate:1,phase:'Check',title:'Prerequisites and platform support',text:'Defender Antivirus must be the primary (active) antivirus. A rule that is not available on this OS version or management path shows as Not applicable instead of being enforced.',payload:'Antivirus mode and per-rule platform support.',check:'Check the Defender Antivirus version and mode, and the supported-platform table.'},
+{id:'enforce',m:'idt',lane:'c',from:'store',to:'engine',gate:5,phase:'Enforce',title:()=>'Defender engine enforces the rule: '+RM[rm].name,text:()=>RM[rm].enforce,payload:()=>'Mode value '+RM[rm].short+' for the rule.',check:'Change the Rule mode selector to compare the four modes.'},
+{id:'user',m:'idt',lane:'c',from:'engine',to:'user',gate:6,phase:'Experience',title:()=>'What the user sees: '+RM[rm].name,text:()=>RM[rm].user,payload:()=>RM[rm].user,check:'Use Audit first so users never see a surprise block.'},
+{id:'events',m:'idt',lane:'c',from:'engine',to:'events',gate:6,phase:'Events',title:'Events are written to the Defender Operational log',text:()=>'Defender writes events to the Operational log: 5007 settings changed, 1121 rule blocked, 1122 rule audited, 1129 user allowed a blocked operation (Warn mode). For this mode: '+RM[rm].log,payload:'Event IDs 5007, 1121, 1122 and 1129, with the rule ID.',check:'Rules appear by ID, not name. The Defender support log (MPLog) shows which process was blocked by which rule.'},
+{id:'status',m:'idt',lane:'p',from:'client',to:'intune',gate:4,phase:'Status',title:'Device reports policy status',text:'The device reports the policy status back so the admin center can show it. An unsupported rule can make the whole policy show Not applicable, and conflicting sources show as Conflict.',payload:'Per-device policy status.',check:'Not applicable or Conflict in the portal points to platform support or the policy source.'},
+{id:'cloud',m:'idt',lane:'p',from:'events',to:'defcloud',gate:8,phase:'Cloud',title:'Defender cloud receives the events',text:'The device events reach the Defender cloud, which feeds the reports in the Defender portal.',payload:'Rule events from the device.',check:'Allow for normal reporting delay.'},
+{id:'reports',m:'idt',lane:'p',from:'defcloud',to:'reports',gate:8,phase:'Reports',title:'Defender portal reports',text:'In the Defender portal open Reports > Attack surface reduction rules. The Detections tab shows 30 days per rule, the Configuration tab shows each device, and Add exclusions lets you act on what you find. The device timeline shows which rule blocked which process.',payload:'Detections (30 days, per rule) and Configuration (per device).',check:'An advanced hunting query on device events where the action type starts with ASR lists rule events for the last 30 days.'},
+{id:'review',m:'idt',lane:'p',from:'reports',to:'admin',gate:8,phase:'Review',title:'Admin reviews the Audit results',text:'After about 30 days in Audit as a baseline, review the reports, find the line-of-business apps that trigger rules and decide which rules are ready to enforce.',payload:'Audit detections per rule and per device.',check:'False positives are investigated from the threat ID in the Defender portal.'},
+{id:'excl',m:'idt',lane:'s',from:'reports',to:'excl',gate:7,phase:'Exclusions',title:'Define exclusions',text:'A global exclusion (ASR only exclusions) applies to all rules. A per-rule exclusion applies to one rule only.',payload:'Paths or files excluded, globally or for one rule.',check:'A WMI process launch returns 0 when excluded and 2 (access denied) when blocked by its rule.'},
+{id:'rings',m:'idt',lane:'p',from:'admin',to:'groups',gate:0,phase:'Rollout',title:'Enable Block or Warn in rings',text:'Move the problematic rules to Block or Warn in rings, in phases. The recommended low-impact rules to start with: block credential stealing from the Local Security Authority subsystem, block abuse of exploited vulnerable signed drivers, and block persistence through WMI event subscription. When migrating from a non-Defender host intrusion prevention system, keep Audit until ready.',payload:'Updated rule modes for each ring.',check:'Warn is a gentler step: the user can choose OK or Unblock.'},
+{id:'ops',m:'idt',lane:'p',from:'admin',to:'reports',gate:8,phase:'Operate',title:'Operationalize: review and hunt',text:'Review the reports regularly and hunt on the events. New apps and updates can change what triggers a rule, so keep reviewing.',payload:'Ongoing reports and hunting results.',check:'Note what changed after an update when a new detection appears.'}
+];
+const gates=[
+{label:'Gate a',title:'Rule and impacted app',detail:'Which rule, which app?',check:'Identify the rule and the impacted app. Rules appear in logs by ID, not name, and the IDs are fixed, so map the ID to the rule name first.',step:'events'},
+{label:'Gate b',title:'Prerequisites',detail:'Defender Antivirus primary?',check:'Defender Antivirus must be the primary (active) antivirus, on a supported Windows client or Server version.',step:'prereq'},
+{label:'Gate c',title:'Platform support',detail:'Rule available here?',check:'Not every rule applies to every OS version or management path. A rule on an unsupported platform shows as Not applicable. Check the supported-platform table.',step:'prereq'},
+{label:'Gate d',title:'Policy source and conflict',detail:'Where does the value come from?',check:'Check the policy source. Different values for the same setting from different policies targeted to one device show as Conflict.',step:'sources'},
+{label:'Gate e',title:'Policy arrived',detail:'Did it reach the device?',check:{i:'Event Viewer: the MDM diagnostics provider admin log shows what was configured.',d:'Collect a client diagnostic bundle and inspect the security management configuration and registry-policy JSON files.',t:'Check the Configuration Manager settings agent log on the client and the Intune-prefixed policy name on the console.'},step:{i:'syncI',d:'syncB',t:'syncB'}},
+{label:'Gate f',title:'Applied values',detail:'Get-MpPreference and registry',check:'Get-MpPreference shows AttackSurfaceReductionRules_Ids and AttackSurfaceReductionRules_Actions. The registry shows the rule IDs with values 0, 1, 2 or 6. Add-MpPreference can set a rule directly (Enabled or AuditMode).',step:'store'},
+{label:'Gate g',title:'Events',detail:'5007, 1121, 1122, 1129',check:'Defender Operational log: 5007 settings changed, 1121 rule blocked, 1122 rule audited, 1129 user allowed a blocked operation (Warn mode).',step:'events'},
+{label:'Gate h',title:'Exclusions',detail:'Global or per-rule?',check:'Check whether a global (ASR only) exclusion or a per-rule exclusion applies. A global exclusion covers all rules; a per-rule exclusion covers one.',step:'excl'},
+{label:'Gate i',title:'Reports and support log',detail:'Portal, timeline, MPLog',check:'The Defender portal reports and the device timeline show which rule blocked which process. The Defender support log (MPLog) shows it on the device. Use Process Monitor only as a last resort.',step:'reports'},
+{label:'Scenario S1',title:'S1. Not applicable on a server',detail:'Defender-attached server',check:'The Intune portal only says the whole policy is not applicable. The Defender sense operational log shows a rule unsupported on that platform, for example a server-only rule on an unsupported server version. Set the unsupported rule to Not configured, and always check the supported-platform table.',step:'prereq'},
+{label:'Scenario S2',title:'S2. One rule Not applicable',detail:'LSASS rule, protection works',check:'Block credential stealing from LSASS shows Not applicable when LSA protection (RunAsPPL value 1 or 2) is already enabled by registry or Group Policy, since ASR adds nothing. Leave it, or manage LSA protection fully from one place.',step:'enforce'},
+{label:'Scenario S3',title:'S3. List unsupported rules',detail:'Parse the sense event log',check:'A script can parse the Defender sense event log for the unsupported-scenario event (ID 2001) to list all unsupported rules in one go.',step:'status'},
+{label:'Scenario S4',title:'S4. Conflicting policies',detail:'Several sources, one setting',check:'Check the policy source and de-conflict. Avoid targeting conflicting settings to the same group.',step:'sources'},
+{label:'Scenario S5',title:'S5. Gather first',detail:'Facts before changes',check:'Collect the Defender Antivirus version and mode, the deployment method, the exclusions, which rule, which impacted app, and what changed after an update.',step:'plan'},
+{label:'Scenario S6',title:'S6. Demos',detail:'Blocked script, WMI launch',check:'A blocked script shows Action blocked: this script is blocked by IT policy. An Office macro calling a Win32 API shows Action blocked. In Warn mode OK keeps the block and Unblock bypasses it. A process launch through WMI returns 0 when excluded, or 2 (access denied) when blocked by the rule that blocks process creations from PSExec and WMI commands.',step:'user'}
+];
+const tipText='Rules appear in logs by ID, not name, and the IDs are fixed. The Defender support log (MPLog) shows which process was blocked by which rule. Use Process Monitor only as a last resort.';
+const modeInfo={
+i:{name:'Intune-enrolled device',cls:'',tag:'MDM PATH',note:'The device is managed by Intune: its MDM client syncs the policy over HTTPS and the Policy CSP writes the values.',changes:['The MDM client syncs over HTTPS, then the Policy CSP writes the values to the policy store.','To see what was configured, read the MDM diagnostics provider admin log in Event Viewer.','All ASR rules that the OS version supports can apply.'],routing:'Intune-enrolled device: the Intune service holds the policy, the device MDM client syncs it over HTTPS, the Policy CSP writes the values and the Defender engine enforces them.'},
+d:{name:'Defender for Endpoint-attached device',cls:'classic',tag:'DEFENDER PATH',note:'A Defender agent syncs policies between the Intune and Defender portals; the device applies them.',changes:['Gold nodes: the Defender agent sync replaces the MDM client and Policy CSP beats.','To troubleshoot, collect a client diagnostic bundle and inspect the security management configuration and registry-policy JSON files.','On servers, a rule unsupported on the platform makes the whole policy show Not applicable in the Intune portal.'],routing:'Defender-attached device: the policy is created in Intune, a Defender agent syncs it between the Intune and Defender portals, and the Defender engine on the device enforces it.'},
+t:{name:'Tenant-attached (Configuration Manager) device',cls:'cm',tag:'TENANT ATTACH',note:'The policy is created in the Intune admin center and appears on the Configuration Manager console and client.',changes:['Green nodes: the policy appears in Configuration Manager, where the settings agent processes it.','Look for the Intune-prefixed policy name on the console and read the settings agent log on the client.','Some rules are not available through Configuration Manager.'],routing:'Tenant-attached device: the policy is created in the Intune admin center, appears in Configuration Manager, and the client settings agent processes it before the Defender engine enforces it.'}
+};
+const $=id=>document.getElementById(id);
+let mode='i',rm='2',index=0,phase=0,playing=false,view='architecture',last=0,zoom=false,raf=0,gateSel=null;
+const duration=6500;
+const motionPreference=matchMedia('(prefers-reduced-motion: reduce)');
+$('reduce').checked=motionPreference.matches;
+const V=x=>typeof x==='function'?x():(x&&typeof x==='object')?x[mode]:x;
+const active=()=>steps.filter(s=>s.m.includes(mode));
+const cur=()=>active()[index];
+const modeOnly=s=>s.m!=='idt';
+const F=s=>V(s.from),T=s=>V(s.to);
+const defs=`<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#b0b0b0"/></marker><marker id="active-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#0f6cbd"/></marker><marker id="s-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#6b4c9a"/></marker><marker id="c-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#0b6a0b"/></marker></defs>`;
+const COLX=[40,345,650,955],ROWY=[70,185,470,615],NW=265,NH=84,GAPY=[170,370,585];
+const nodes={
+admin:{c:0,r:0,title:'IT admin',detail:'Intune admin center',icon:'ADMIN',short:'Admin'},
+policy:{c:1,r:0,title:'ASR policy',detail:'Rules, modes, exclusions',icon:'POLICY',short:'Policy'},
+intune:{c:2,r:0,title:'Intune service',detail:'Stores and assigns policy',icon:'CONTROL PLANE',short:'Intune'},
+defcloud:{c:3,r:0,title:'Defender cloud',detail:'Receives device events',icon:'CLOUD',short:'Def cloud'},
+groups:{c:0,r:1,title:'Assigned groups',detail:'Business units and rings',icon:'ASSIGNMENT',short:'Groups'},
+chan:{c:1,r:1,title:{i:'HTTPS sync',d:'Defender agent',t:'Configuration Manager'},detail:{i:'Device MDM client check-in',d:'Syncs Intune and Defender',t:'Console shows the policy'},icon:'SYNC PATH',short:'Sync path'},
+sources:{c:2,r:1,title:'Policy sources',detail:'Profiles, policy, baselines',icon:'CONFLICTS',short:'Sources'},
+reports:{c:3,r:1,title:'Defender portal reports',detail:'Detections and Configuration',icon:'REPORTING',short:'Reports'},
+client:{c:0,r:2,title:{i:'MDM client',d:'Device client',t:'Settings agent'},detail:{i:'Syncs over HTTPS',d:'Receives the synced policy',t:'Configuration Manager client'},icon:'DEVICE',short:'Client'},
+csp:{c:1,r:2,title:'Policy CSP',detail:'Writes values to the device',icon:'DEVICE',short:'Policy CSP'},
+store:{c:2,r:2,title:'Policy store / registry',detail:'Rule values 0, 1, 2 or 6',icon:'DEVICE',short:'Store'},
+engine:{c:3,r:2,title:'Defender engine',detail:'Defender service enforces',icon:'ENFORCEMENT',short:'Engine'},
+av:{c:0,r:3,title:'Prerequisites',detail:'Defender Antivirus is primary',icon:'CHECK',short:'Prereqs'},
+user:{c:1,r:3,title:'What the user sees',detail:()=>RM[rm].node,icon:'EXPERIENCE',short:'User'},
+events:{c:2,r:3,title:'Defender Operational log',detail:'5007, 1121, 1122, 1129',icon:'EVENTS',short:'Events'},
+excl:{c:3,r:3,title:'Exclusions',detail:'Global or per-rule',icon:'EXCLUSIONS',short:'Exclusions'}
+};
+const hlSet={i:['csp'],d:['chan','client'],t:['chan','client']};
+const dimSet={i:[],d:['csp'],t:['csp']};
+const NX=k=>COLX[nodes[k].c],NY=k=>ROWY[nodes[k].r];
+function simple(a,b){const A=nodes[a],B=nodes[b];return (A.r===B.r&&Math.abs(A.c-B.c)===1)||(A.c===B.c&&Math.abs(A.r-B.r)===1);}
+function route(a,b){
+const A=nodes[a],B=nodes[b],ax=COLX[A.c],ay=ROWY[A.r],bx=COLX[B.c],by=ROWY[B.r],off=a<b?-6:6;
+if(A.r===B.r&&Math.abs(A.c-B.c)===1){const y=ay+42+off,fw=B.c>A.c;return `M${fw?ax+NW:ax} ${y} L${fw?bx:bx+NW} ${y}`;}
+if(A.r===B.r){const x1=ax+132+off,x2=bx+132+off;return `M${x1} ${ay} L${x1} ${ay-18} L${x2} ${ay-18} L${x2} ${ay}`;}
+if(A.c===B.c&&Math.abs(A.r-B.r)===1){const x=ax+132+off;return B.r>A.r?`M${x} ${ay+NH} L${x} ${by}`:`M${x} ${ay} L${x} ${by+NH}`;}
+const sy=ay+42+off,ty=by+42+off,ls=ax-14+off/2,lt=bx-14+off/2,gy=GAPY[Math.min(A.r,B.r)]+off;
+return `M${ax} ${sy} L${ls} ${sy} L${ls} ${gy} L${lt} ${gy} L${lt} ${ty} L${bx} ${ty}`;}
+function nodeMarkup(id){const n=nodes[id],s=cur();let cls='',tag='';
+if(hlSet[mode].includes(id)){cls=' hl';tag=`<text class="tag" x="${NW-12}" y="22">${modeInfo[mode].tag}</text>`;}
+if(dimSet[mode].includes(id)){cls=' dim';tag=`<text class="tag" x="${NW-12}" y="22">NOT SHOWN</text>`;}
+const act=[F(s),T(s)].includes(id)?' active':'';
+return `<g class="node${cls}${act}" transform="translate(${NX(id)} ${NY(id)})"><rect width="${NW}" height="${NH}"/><text class="icon" x="14" y="22">${n.icon}</text>${tag}<text class="title" x="14" y="48">${V(n.title)}</text><text class="detail" x="14" y="70">${V(n.detail)}</text></g>`;}
+function packetMarkup(){const l=cur().lane;return `<g class="packet ${l}" id="packet" aria-hidden="true"><circle r="16"/><text>${index+1}</text></g>`;}
+function architecture(){
+const s=cur(),seen={},list=active();list.forEach(x=>{seen[F(x)+'>'+T(x)]=route(F(x),T(x));});
+return `<svg viewBox="0 0 1280 780" role="img" aria-labelledby="diagram-title diagram-desc">${defs}<title id="diagram-title">Attack surface reduction, ${modeInfo[mode].name}, architecture, step ${index+1}</title><desc id="diagram-desc">Admin, ASR policy, Intune service, Defender cloud, assigned groups, sync path, policy sources and Defender portal reports in the cloud, and the Windows device with its client, policy store, Defender engine, prerequisites, user experience, events and exclusions. Management path: ${modeInfo[mode].name}. Rule mode: ${RM[rm].name}. The active arrow is ${V(nodes[F(s)].title)} to ${V(nodes[T(s)].title)}.</desc>
+<text class="ribbon" x="24" y="26">PATH: ${modeInfo[mode].name.toUpperCase()}  /  RULE MODE: ${RM[rm].name.toUpperCase()}</text>
+<rect class="zone cloud" x="25" y="42" width="1230" height="258" rx="8"/><text class="zone-label" x="40" y="292">ADMIN, INTUNE SERVICE, SYNC PATH AND DEFENDER CLOUD</text>
+<rect class="zone dev" x="25" y="425" width="1230" height="300" rx="8"/><text class="zone-label" x="40" y="716">WINDOWS DEVICE</text>
+${Object.keys(seen).filter(k=>simple(...k.split('>'))).map(k=>`<path class="edge" d="${seen[k]}"/>`).join('')}
+<path class="active-edge ${s.lane}" id="active-path" d="${route(F(s),T(s))}"/>
+${Object.keys(nodes).map(nodeMarkup).join('')}
+<text class="diagram-note" x="30" y="762">Dashed node = not shown on this path. Highlighted nodes are specific to the path. Boundaries show responsibility, not hosting topology.</text>
+${packetMarkup()}</svg>`;
+}
+const laneOrder=['admin','policy','intune','groups','sources','chan','client','csp','store','av','engine','user','events','excl','defcloud','reports'];
+function deployment(){
+const gap=76,lane=k=>60+laneOrder.indexOf(k)*gap,list=active(),rowH=66,top=62;
+const H=top+list.length*rowH+60;
+return `<svg viewBox="0 0 1280 ${H}" role="img" aria-labelledby="diagram-title diagram-desc">${defs}<title id="diagram-title">${modeInfo[mode].name} policy flow, ${list.length} steps</title><desc id="diagram-desc">A logical sequence from planning to operating. Steps specific to the chosen management path are tinted. Not a strict protocol trace.</desc>
+${laneOrder.map(k=>`<text class="seq-head" x="${lane(k)}" y="28" text-anchor="middle">${nodes[k].short}</text><line class="life" x1="${lane(k)}" x2="${lane(k)}" y1="40" y2="${H-40}"/>`).join('')}
+${list.map((s,i)=>{const y=top+i*rowH+28,a=lane(F(s)),b=lane(T(s)),on=i===index;return `<g><rect class="seq-row${modeOnly(s)?' ap':''}${on?' active':''}" x="15" y="${y-26}" width="1250" height="${rowH-4}" rx="5"/><text class="seq-label" x="26" y="${y-6}">${i+1}. ${V(s.title)}</text><path class="${on?'active-edge '+s.lane:'edge'}" ${on?'id="active-path"':''} d="M${a} ${y+14} L${b} ${y+14}"/></g>`;}).join('')}
+<text class="diagram-note" x="26" y="${H-14}">Lines are logical exchanges. Tinted rows exist only on the selected management path. Timing is asynchronous.</text>${packetMarkup()}</svg>`;
+}
+function wrap(t,n){const L=[''];t.split(' ').forEach(w=>{const c=L[L.length-1];if(c&&(c+' '+w).length>n)L.push(w);else L[L.length-1]=c?c+' '+w:w;});return L;}
+function troubleshooting(){
+const s=cur(),G=gates,g=gateSel!==null?gateSel:V(s.gate),n=G.length;
+const cx=40+(n%4)*300,cy=70+Math.floor(n/4)*190,cw=1240-cx;
+const cl=wrap(tipText,Math.floor((cw-32)/7.6));
+return `<svg viewBox="0 0 1280 890" role="img" aria-labelledby="diagram-title diagram-desc">${defs}<title id="diagram-title">Troubleshooting gates in order</title><desc id="diagram-desc">Nine ordered diagnostic gates and six common scenarios. Select a tile to jump to its step.</desc><text class="zone-label" x="40" y="42">WORK THE GATES IN ORDER, THEN CHECK THE COMMON SCENARIOS</text><text class="ribbon" x="820" y="42">Path: ${modeInfo[mode].name}</text>
+${G.map((it,i)=>{const x=40+(i%4)*300,y=70+Math.floor(i/4)*190,on=i===g,L=wrap(it.title,22);return `<g class="node gate${on?' active':''}" data-gate="${i}" role="button" tabindex="0" aria-label="${it.label}: ${it.title}: ${it.detail}" transform="translate(${x} ${y})"><rect width="280" height="160"/><text class="icon" x="16" y="28">${it.label.toUpperCase()}</text><text class="title" x="16" y="64">${L[0]}</text><text class="title" x="16" y="88">${L[1]||''}</text><text class="detail" x="16" y="118">${it.detail}</text><text class="detail" x="16" y="142">Select to inspect the step</text></g>`;}).join('')}
+<g class="node collect" transform="translate(${cx} ${cy})"><rect width="${cw}" height="160"/><text class="icon" x="16" y="28">TIP</text><text class="title" x="16" y="58">Logs show rule IDs</text>${cl.slice(0,5).map((t,i)=>`<text class="detail" x="16" y="${84+i*20}">${t}</text>`).join('')}</g>
+<path class="active-edge ${s.lane}" id="active-path" d="M60 850 L1220 850"/>${packetMarkup()}<text class="diagram-note" x="40" y="880">Work the gates in order: a to i. Scenarios S1 to S6 are common causes to compare against.</text></svg>`;
+}
+function renderDiagram(scroll=false){
+const old=$('stage').scrollTop;
+$('stage').className='stage'+(zoom?' zoom':'')+(modeInfo[mode].cls?' '+modeInfo[mode].cls:'');
+$('stage').innerHTML=view==='architecture'?architecture():view==='deployment'?deployment():troubleshooting();
+$('stage').scrollTop=old;
+if(view==='deployment'&&scroll){const svg=$('stage').querySelector('svg'),vb=svg.viewBox.baseVal,scale=svg.getBoundingClientRect().width/vb.width;$('stage').scrollTop=Math.max(0,(62+index*66)*scale-$('stage').clientHeight*.45);}
+if(view==='troubleshooting')$('stage').querySelectorAll('[data-gate]').forEach(el=>{const act=()=>{const i=Number(el.dataset.gate),it=gates[i],L=active(),sid=V(it.step);let k=L.findIndex(s=>s.id===sid);go(k<0?0:k,0,i);};
+el.addEventListener('click',act);el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();act();}});});
+updatePacket();
+}
+function updatePacket(){const path=$('active-path'),packet=$('packet');if(!path||!packet)return;const t=$('reduce').checked?.5:phase;const p=path.getPointAtLength(path.getTotalLength()*Math.min(.97,Math.max(.03,t)));packet.setAttribute('transform',`translate(${p.x} ${p.y})`);}
+function renderModeBox(){const m=modeInfo[mode];$('modebox').className='modebox'+(m.cls?' '+m.cls:'');$('modebox').innerHTML=`<strong>Management path: ${m.name}</strong> / ${active().length} steps. ${m.note}<ul>${m.changes.map(c=>`<li>${c}</li>`).join('')}</ul>`;}
+function renderRule(){const r=RM[rm];
+$('rm-group').innerHTML=Object.keys(RM).map(k=>`<button type="button" data-rm="${k}" aria-pressed="${k===rm}">${RM[k].name}</button>`).join('');
+$('rm-info').innerHTML=`<div><strong>Behavior</strong>${r.enforce}</div><div><strong>User sees</strong>${r.user}</div><div><strong>Event</strong>${r.log}</div>`;}
+function renderText(){
+const list=active(),s=cur(),gi=gateSel!==null?gateSel:V(s.gate),g=gates[gi];
+$('step-meta').innerHTML=`Step ${index+1} / ${list.length} - ${s.phase}${modeOnly(s)?`<span class="pill${mode==='d'?' cl':mode==='t'?' cm':''}">${modeInfo[mode].name} only</span>`:''}`;
+$('step-title').textContent=V(s.title);$('step-text').textContent=V(s.text);
+$('step-route').textContent=`Logical direction: ${V(nodes[F(s)].title)} -> ${V(nodes[T(s)].title)} (${s.lane==='p'?'admin, service and sync exchange':s.lane==='s'?'checks and exclusions':'on-device processing'}).`;
+$('step-payload').textContent=V(s.payload);
+$('check-label').textContent=view==='troubleshooting'?`${g.label}: ${g.title}`:'Checkpoint';
+$('step-check').textContent=view==='troubleshooting'?V(g.check):V(s.check);
+$('jump').value=String(index);$('prev').disabled=index===0;$('next').disabled=index===list.length-1;
+$('step-nav').querySelectorAll('button').forEach((el,i)=>{if(i===index)el.setAttribute('aria-current','step');else el.removeAttribute('aria-current');});
+$('view-note').textContent=view==='architecture'?'Boundaries show responsibility, not hosting topology. Switch the management path or the rule mode to see labels, steps and results change.':view==='deployment'?'Scroll to inspect the sequence. Tinted rows exist only on the selected management path. Lines are logical exchanges.':'Select a tile to jump to its step. Work the gates in order.';
+$('routing').textContent=modeInfo[mode].routing;
+updatePosition();
+}
+function updatePosition(){const n=active().length,v=Math.min(n*100-1,Math.floor(index*100+phase*100));$('seek').value=String(v);$('seek').setAttribute('aria-valuetext',`Step ${index+1} of ${n}: ${V(cur().title)}`);$('position').textContent=`${index+1} / ${n}`;}
+function buildNav(){const list=active();$('seek').max=String(list.length*100-1);
+$('jump').innerHTML=list.map((s,i)=>`<option value="${i}">${String(i+1).padStart(2,'0')} / ${V(s.title)}</option>`).join('');
+$('step-nav').innerHTML=list.map((s,i)=>`<button class="${modeOnly(s)?'ap'+(mode==='d'?' cl':mode==='t'?' cm':''):''}" title="${V(s.title)}" aria-label="Step ${i+1}: ${V(s.title)}" data-step="${i}">${i+1}</button>`).join('');}
+function go(i,p=0,g=null){index=Math.max(0,Math.min(active().length-1,i));phase=p;last=0;gateSel=g;renderText();renderDiagram(true);}
+function setPlaying(v){playing=v;$('play').textContent=v?'Pause':'Play';$('play').setAttribute('aria-label',v?'Pause animation':'Play animation');last=0;cancelAnimationFrame(raf);if(v)raf=requestAnimationFrame(tick);}
+function tick(now){if(!playing)return;if(!last)last=now;phase+=(now-last)*Number($('speed').value)/duration;last=now;
+if(phase>=1){if(index===active().length-1){phase=.99;setPlaying(false);updatePosition();updatePacket();return;}phase-=1;index++;gateSel=null;renderText();renderDiagram(true);}
+updatePosition();if(!$('reduce').checked)updatePacket();raf=requestAnimationFrame(tick);}
+function setMode(m){const curId=cur().id;const pos=steps.findIndex(s=>s.id===curId);mode=m;gateSel=null;buildNav();const list=active();let k=list.findIndex(s=>s.id===curId);if(k<0){k=list.findIndex(s=>steps.indexOf(s)>pos);if(k<0)k=list.length-1;}index=k;phase=0;last=0;renderModeBox();renderText();renderDiagram(true);}
+function setRule(k){rm=k;buildNav();renderRule();renderText();renderDiagram();}
+$('mode').addEventListener('change',()=>setMode($('mode').value));
+$('rm-group').addEventListener('click',e=>{const b=e.target.closest('button[data-rm]');if(b)setRule(b.dataset.rm);});
+$('step-nav').addEventListener('click',e=>{const b=e.target.closest('button[data-step]');if(b)go(Number(b.dataset.step));});
+$('play').addEventListener('click',()=>{if(!playing&&index===active().length-1&&phase>=.99)go(0);setPlaying(!playing);});
+$('prev').addEventListener('click',()=>go(index-1));$('next').addEventListener('click',()=>go(index+1));
+$('replay').addEventListener('click',()=>{go(0);setPlaying(true);});
+$('jump').addEventListener('change',()=>go(Number($('jump').value)));
+$('seek').addEventListener('input',()=>{const v=Number($('seek').value),i=Math.floor(v/100);if(i!==index)gateSel=null;go(i,(v%100)/100,gateSel);});
+$('reduce').addEventListener('change',updatePacket);
+motionPreference.addEventListener('change',e=>{$('reduce').checked=e.matches;updatePacket();});
+$('speed').addEventListener('change',()=>{last=0;});
+document.querySelectorAll('[data-view]').forEach(el=>el.addEventListener('click',()=>{view=el.dataset.view;document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',String(b===el)));$('stage').scrollTop=0;renderText();renderDiagram(true);}));
+$('zoom').addEventListener('click',()=>{zoom=!zoom;$('stage').classList.toggle('zoom',zoom);$('zoom').setAttribute('aria-pressed',String(zoom));$('zoom').textContent=zoom?'Zoom -':'Zoom +';renderDiagram(true);});
+if(!document.fullscreenEnabled){$('fullscreen').disabled=true;$('fullscreen').title='Fullscreen is unavailable in this browser context.';}
+$('fullscreen').addEventListener('click',async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await $('workbench').requestFullscreen();$('status').textContent='';}catch(error){$('status').textContent=`Fullscreen is unavailable: ${error.message}`;}});
+document.addEventListener('fullscreenchange',()=>{$('fullscreen').textContent=document.fullscreenElement?'Exit fullscreen':'Fullscreen';});
+$('stage').addEventListener('keydown',e=>{if(e.target!==$('stage'))return;if(e.key===' '){e.preventDefault();$('play').click();}if(e.key==='ArrowRight'){e.preventDefault();go(index+1);}if(e.key==='ArrowLeft'){e.preventDefault();go(index-1);}});
+document.addEventListener('visibilitychange',()=>{last=0;});
+buildNav();renderModeBox();renderRule();renderText();renderDiagram();
+</script>
+</body>
+</html>

@@ -14,6 +14,7 @@ Each module is one self-contained HTML page. It has no external scripts, fonts o
 | [Endpoint Privilege Management](epm/) | Endpoint Privilege Management in Intune: policy deployment, validation and troubleshooting | [Live view](https://sudip8981.github.io/learn-intune-visually/epm/) |
 | [Autopilot device preparation](autopilot-device-prep/) | Windows Autopilot device preparation: configuration, provisioning flow and troubleshooting, compared with classic Autopilot | [Live view](https://sudip8981.github.io/learn-intune-visually/autopilot-device-prep/) |
 | [Win32 apps](win32-app/) | Win32 app deployment in Intune: packaging, deployment flow and troubleshooting | [Live view](https://sudip8981.github.io/learn-intune-visually/win32-app/) |
+| [Attack surface reduction rules](asr-rules/) | Attack surface reduction rules: architecture, deployment flow, modes and troubleshooting | [Live view](https://sudip8981.github.io/learn-intune-visually/asr-rules/) |
 
 The landing page is at <https://sudip8981.github.io/learn-intune-visually/>.
 
