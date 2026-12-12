@@ -20,6 +20,7 @@ The landing page is at <https://sudip8981.github.io/learn-intune-visually/>.
 
 ## Use it
 
+- **Subscribe:** new modules are announced in the [RSS feed](https://sudip8981.github.io/learn-intune-visually/feed.xml).
 - **Online:** open a live view link above.
 - **Offline:** download the repository (or just a module's `index.html`) and open it in any modern browser.
 - **Share:** send a module's `index.html`; it needs nothing else.

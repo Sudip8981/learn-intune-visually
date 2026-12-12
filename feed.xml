@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+<channel>
+<title>Learn Intune Visually</title>
+<link>https://sudip8981.github.io/learn-intune-visually/</link>
+<atom:link href="https://sudip8981.github.io/learn-intune-visually/feed.xml" rel="self" type="application/rss+xml"/>
+<description>New interactive Microsoft Intune diagrams as they are added.</description>
+<language>en</language>
+<lastBuildDate>Sat, 12 Dec 2026 12:40:00 +0530</lastBuildDate>
+<item>
+<title>Attack surface reduction rules</title>
+<link>https://sudip8981.github.io/learn-intune-visually/asr-rules/</link>
+<guid isPermaLink="true">https://sudip8981.github.io/learn-intune-visually/asr-rules/</guid>
+<pubDate>Thu, 10 Dec 2026 18:25:34 +0530</pubDate>
+<description>Attack surface reduction rules: architecture, deployment flow, modes and troubleshooting.</description>
+</item>
+<item>
+<title>Win32 apps</title>
+<link>https://sudip8981.github.io/learn-intune-visually/win32-app/</link>
+<guid isPermaLink="true">https://sudip8981.github.io/learn-intune-visually/win32-app/</guid>
+<pubDate>Thu, 10 Dec 2026 17:21:34 +0530</pubDate>
+<description>Win32 app deployment in Intune: packaging, deployment flow and troubleshooting.</description>
+</item>
+<item>
+<title>Autopilot device preparation</title>
+<link>https://sudip8981.github.io/learn-intune-visually/autopilot-device-prep/</link>
+<guid isPermaLink="true">https://sudip8981.github.io/learn-intune-visually/autopilot-device-prep/</guid>
+<pubDate>Thu, 10 Dec 2026 15:30:40 +0530</pubDate>
+<description>Windows Autopilot device preparation: how the policy-driven provisioning flow works.</description>
+</item>
+<item>
+<title>Endpoint Privilege Management</title>
+<link>https://sudip8981.github.io/learn-intune-visually/epm/</link>
+<guid isPermaLink="true">https://sudip8981.github.io/learn-intune-visually/epm/</guid>
+<pubDate>Thu, 10 Dec 2026 14:25:10 +0530</pubDate>
+<description>Endpoint Privilege Management in Intune: policy deployment, validation and troubleshooting.</description>
+</item>
+<item>
+<title>Windows Update</title>
+<link>https://sudip8981.github.io/learn-intune-visually/windows-update/</link>
+<guid isPermaLink="true">https://sudip8981.github.io/learn-intune-visually/windows-update/</guid>
+<pubDate>Thu, 10 Dec 2026 13:44:08 +0530</pubDate>
+<description>Windows Update in Intune and Autopatch, from policy to patched device.</description>
+</item>
+<item>
+<title>Autopilot</title>
+<link>https://sudip8981.github.io/learn-intune-visually/autopilot/</link>
+<guid isPermaLink="true">https://sudip8981.github.io/learn-intune-visually/autopilot/</guid>
+<pubDate>Thu, 10 Dec 2026 13:44:08 +0530</pubDate>
+<description>The hybrid Microsoft Entra joined Autopilot flow, from OOBE to ready for work.</description>
+</item>
+<item>
+<title>SCEP</title>
+<link>https://sudip8981.github.io/learn-intune-visually/scep/</link>
+<guid isPermaLink="true">https://sudip8981.github.io/learn-intune-visually/scep/</guid>
+<pubDate>Thu, 10 Dec 2026 13:44:08 +0530</pubDate>
+<description>How a device requests and receives a certificate through Intune SCEP.</description>
+</item>
+</channel>
+</rss>
