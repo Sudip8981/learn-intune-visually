@@ -1,0 +1,44 @@
+[
+  {
+    "folder": "scep",
+    "title": "SCEP",
+    "summary": "How a device requests and receives a certificate through Intune SCEP.",
+    "date": "2026-12-10T13:44:08+05:30"
+  },
+  {
+    "folder": "autopilot",
+    "title": "Autopilot",
+    "summary": "The hybrid Microsoft Entra joined Autopilot flow, from OOBE to ready for work.",
+    "date": "2026-12-10T13:44:08+05:30"
+  },
+  {
+    "folder": "windows-update",
+    "title": "Windows Update",
+    "summary": "Windows Update in Intune and Autopatch, from policy to patched device.",
+    "date": "2026-12-10T13:44:08+05:30"
+  },
+  {
+    "folder": "epm",
+    "title": "Endpoint Privilege Management",
+    "summary": "Endpoint Privilege Management in Intune: policy deployment, validation and troubleshooting.",
+    "date": "2026-12-10T14:25:10+05:30"
+  },
+  {
+    "folder": "autopilot-device-prep",
+    "title": "Autopilot device preparation",
+    "summary": "Windows Autopilot device preparation: how the policy-driven provisioning flow works.",
+    "date": "2026-12-10T15:30:40+05:30"
+  },
+  {
+    "folder": "win32-app",
+    "title": "Win32 apps",
+    "summary": "Win32 app deployment in Intune: packaging, deployment flow and troubleshooting.",
+    "date": "2026-12-10T17:21:34+05:30"
+  },
+  {
+    "folder": "asr-rules",
+    "title": "Attack surface reduction rules",
+    "summary": "Attack surface reduction rules: architecture, deployment flow, modes and troubleshooting.",
+    "date": "2026-12-10T18:25:34+05:30"
+  }
+]
